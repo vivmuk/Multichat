@@ -39,9 +39,9 @@ const MIME = {
   '.wav': 'audio/wav', '.mp3': 'audio/mpeg', '.txt': 'text/plain; charset=utf-8', '.md': 'text/markdown; charset=utf-8',
 };
 const COMPRESSIBLE = /^(text\/|application\/(json|manifest\+json|yaml)|image\/svg)/;
-const PAGES = { '/': 'index.html', '/models': 'index.html', '/chat': 'chat.html', '/fusion': 'chat.html', '/benchmark': 'benchmark.html', '/api-guide': 'api-guide.html', '/agents': 'agents.html' };
+const PAGES = { '/': 'index.html', '/models': 'index.html', '/chat': 'chat.html', '/fusion': 'chat.html', '/api-guide': 'api-guide.html', '/agents': 'agents.html' };
 // Only these top-level files are public; everything else in the repo stays private.
-const PUBLIC_FILES = new Set(['index.html', 'chat.html', 'benchmark.html', 'api-guide.html', 'agents.html', 'favicon.ico', 'favicon.png', 'apple-touch-icon.png', 'logo.png', 'config.js', 'manifest.webmanifest']);
+const PUBLIC_FILES = new Set(['index.html', 'chat.html', 'api-guide.html', 'agents.html', 'favicon.ico', 'favicon.png', 'apple-touch-icon.png', 'logo.png', 'config.js', 'manifest.webmanifest']);
 
 // ---------------------------------------------------------------------------
 // The catalogue
@@ -366,7 +366,6 @@ Capabilities for \`cap\`: ${C.CAPS.map(c => '`' + c.key + '`').join(', ')}.
 
 - [Model catalogue](${o}/): search, filter, copy a model ID, read its price
 - [Chat](${o}/chat.html): run one prompt across several models, needs the visitor's own Venice key
-- [Benchmark lab](${o}/benchmark.html): side-by-side model trials, needs the visitor's own Venice key
 - [API guide](${o}/api-guide.html): the Venice API explained with examples
 - [For agents](${o}/agents.html): this index, as a page
 `;
@@ -405,11 +404,13 @@ Query parameters, usable on \`/models.md\` and \`/models.json\`:
 | \`privacy\` | \`private\` (Venice-hosted, zero retention) or \`anonymized\` (proxied to the provider) |
 | \`provider\` | Vendor name, for example \`Google\`, \`Anthropic\`, \`Alibaba\` |
 | \`max_price\` | Ceiling in USD on the model's headline rate (input price for text, per-unit price otherwise) |
+| \`max_in\`, \`max_out\` | Ceilings in USD per 1M input or output tokens (token-priced models only) |
+| \`size\` | Comma list of parameter buckets: ${C.SIZES.map(z => '`' + z.key + '` (' + z.label + ')').join(', ')} |
 | \`uncensored\` | \`1\` to keep only models Venice marks uncensored |
-| \`sort\` | \`newest\` (default), \`price\`, \`price-desc\`, \`name\`, \`context\` |
+| \`sort\` | ${C.SORTS.map(x => '`' + x.key + '`').join(', ')} (\`newest\` is the default; \`in\`/\`out\` are cheapest input/output, \`params\`/\`params-asc\` largest/smallest) |
 | \`limit\` | Maximum rows |
 
-Each JSON record carries \`id\`, \`name\`, \`type\`, \`endpoint\`, \`price\` (one readable line), \`pricing\` (Venice's raw object, USD and DIEM), \`privacy\`, \`description\`, and where they apply \`context_tokens\`, \`max_output_tokens\`, \`capabilities\`, \`content_policy\`, \`beta\`, \`offline\`, \`retires\`, \`replacement\`.
+Each JSON record carries \`id\`, \`name\`, \`type\`, \`endpoint\`, \`price\` (one readable line), \`pricing\` (Venice's raw object, USD and DIEM), \`privacy\`, \`description\`, and where they apply \`context_tokens\`, \`max_output_tokens\`, \`parameters\`, \`capabilities\`, \`content_policy\`, \`beta\`, \`offline\`, \`retires\`, \`replacement\`.
 
 ## 2. Call the Venice API
 
@@ -467,6 +468,9 @@ function filterFrom(q) {
   const f = {};
   ['type', 'q', 'cap', 'privacy', 'provider', 'sort'].forEach(k => { if (q.get(k)) f[k] = q.get(k); });
   if (q.get('max_price')) f.max_price = Number(q.get('max_price'));
+  if (q.get('max_in')) f.max_in = Number(q.get('max_in'));
+  if (q.get('max_out')) f.max_out = Number(q.get('max_out'));
+  if (q.get('size')) f.size = q.get('size');
   if (/^(1|true|yes)$/i.test(q.get('uncensored') || '')) f.uncensored = true;
   if (f.sort === 'newest') delete f.sort;
   return f;
@@ -517,8 +521,11 @@ const MCP_TOOLS = [
         privacy: { type: 'string', enum: ['private', 'anonymized'] },
         provider: { type: 'string', description: 'Vendor name, e.g. Google, Anthropic, Alibaba' },
         max_price: { type: 'number', description: 'Ceiling in USD on the headline rate (input price per 1M tokens for text; per-unit price otherwise)' },
+        max_in: { type: 'number', description: 'Ceiling in USD per 1M input tokens' },
+        max_out: { type: 'number', description: 'Ceiling in USD per 1M output tokens' },
+        size: { type: 'string', description: 'Comma-separated parameter buckets: ' + C.SIZES.map(z => z.key + ' (' + z.label + ')').join(', ') },
         uncensored: { type: 'boolean' },
-        sort: { type: 'string', enum: ['newest', 'price', 'price-desc', 'name', 'context'] },
+        sort: { type: 'string', enum: C.SORTS.map(x => x.key) },
         limit: { type: 'integer', minimum: 1, description: 'Maximum rows (default 50)' },
       },
     },
@@ -639,6 +646,8 @@ async function handle(req, res) {
 
   if (p === '/healthz') return sendJson(req, res, 200, { ok: true, models: cat.rows.length, fetchedAt: cat.fetchedAt, error: cat.error || undefined });
   if (p === '/dashboard' || p === '/dashboard.html' || p === '/index.html') { res.writeHead(301, { Location: '/' + url.search }); return res.end(); }
+  // The benchmark lab was retired; old links land on the chat, which compares models side by side.
+  if (p === '/benchmark' || p === '/benchmark.html') { res.writeHead(301, { Location: '/chat.html' }); return res.end(); }
 
   // ---- pages --------------------------------------------------------------
   if (p === '/' && !url.search) {
@@ -659,7 +668,7 @@ async function handle(req, res) {
   // ---- agent documents ----------------------------------------------------
   if (p === '/robots.txt') return sendText(req, res, 200, 'User-agent: *\nAllow: /\n\n# Agents: start at ' + o + '/llms.txt\nSitemap: ' + o + '/sitemap.xml\n');
   if (p === '/sitemap.xml') {
-    const locs = ['/', '/chat.html', '/benchmark.html', '/api-guide.html', '/agents.html', '/llms.txt', '/agents.md', '/models.md'];
+    const locs = ['/', '/chat.html', '/api-guide.html', '/agents.html', '/llms.txt', '/agents.md', '/models.md'];
     return sendText(req, res, 200, '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + locs.map(l => '  <url><loc>' + o + l + '</loc></url>').join('\n') + '\n</urlset>\n', 'application/xml; charset=utf-8');
   }
 
@@ -704,7 +713,7 @@ async function handle(req, res) {
     return send(req, res, readPacked(rel), { cache: versioned ? 'public, max-age=31536000, immutable' : 'public, max-age=3600' });
   }
 
-  sendText(req, res, 404, 'Not found. Pages: /, /chat.html, /benchmark.html, /api-guide.html, /agents.html. For agents: /llms.txt\n');
+  sendText(req, res, 404, 'Not found. Pages: /, /chat.html, /api-guide.html, /agents.html. For agents: /llms.txt\n');
 }
 
 const server = http.createServer((req, res) => {

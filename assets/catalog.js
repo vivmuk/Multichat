@@ -13,7 +13,11 @@
   var VENICE = 'https://api.venice.ai/api/v1';
   var CACHE_KEY = 'mc_catalog_v2';
   var CLIP_EXT = { 'tts-chatterbox-hd': 'wav', 'tts-gradium-v1': 'wav', 'tts-inworld-1-5-max': 'wav', 'tts-orpheus': 'wav', 'tts-elevenlabs-turbo-v2-5': 'mp3', 'tts-gemini-3-1-flash': 'mp3', 'tts-kokoro': 'mp3', 'tts-minimax-speech-02-hd': 'mp3', 'tts-qwen3-0-6b': 'mp3', 'tts-qwen3-1-7b': 'mp3', 'tts-xai-v1': 'mp3' };
-  var SORTS = [['newest', 'Newest'], ['price', 'Cheapest'], ['price-desc', 'Priciest'], ['name', 'Name A–Z'], ['context', 'Largest context']];
+  var SORTS = C.SORTS;
+  var SORT_SHORT = { newest: 'Newest', oldest: 'Oldest', price: 'Cheapest', 'price-desc': 'Priciest', in: 'Input $', out: 'Output $', params: 'Largest', 'params-asc': 'Smallest', context: 'Context', name: 'A–Z' };
+  // Price ceilings, per 1M tokens. Each chip says how many models it leaves.
+  var IN_STEPS = [0.1, 0.25, 0.5, 1, 3, 10];
+  var OUT_STEPS = [0.5, 1, 2, 5, 15, 40];
   var FLAGS = [
     { key: 'uncensored', label: 'Uncensored', test: function (r) { return r.uncensored; } },
     { key: 'recommended', label: 'Venice pick', test: function (r) { return r.recommended; } },
@@ -34,7 +38,7 @@
   var renderToken = 0;
   var audio = null, audioBtn = null;
 
-  function blank() { return { type: 'all', q: '', sort: 'newest', caps: {}, flags: {}, privacy: '', provider: '', mode: '', pol: {} }; }
+  function blank() { return { type: 'all', q: '', sort: 'newest', caps: {}, flags: {}, privacy: '', provider: '', mode: '', pol: {}, maxIn: null, maxOut: null, sizes: {} }; }
 
   // ------------------------------------------------------------------ data
   function install(payload, from) {
@@ -76,7 +80,11 @@
     var q = new URLSearchParams(location.search), s = blank();
     s.type = q.get('type') || 'all';
     s.q = q.get('q') || '';
-    s.sort = SORTS.some(function (x) { return x[0] === q.get('sort'); }) ? q.get('sort') : 'newest';
+    s.sort = SORTS.some(function (x) { return x.key === q.get('sort'); }) ? q.get('sort') : 'newest';
+    var mi = parseFloat(q.get('in')), mo = parseFloat(q.get('out'));
+    if (mi > 0) s.maxIn = mi;
+    if (mo > 0) s.maxOut = mo;
+    (q.get('size') || '').split(',').forEach(function (z) { if (C.SIZES.some(function (x) { return x.key === z; })) s.sizes[z] = 1; });
     (q.get('cap') || '').split(',').forEach(function (c) { if (C.CAP_BY_KEY[c]) s.caps[c] = 1; });
     (q.get('flag') || '').split(',').forEach(function (f) { if (FLAGS.some(function (x) { return x.key === f; })) s.flags[f] = 1; });
     s.privacy = q.get('privacy') || '';
@@ -96,6 +104,9 @@
     if (s.provider) q.set('provider', s.provider);
     if (s.mode) q.set('mode', s.mode);
     Object.keys(s.pol).forEach(function (k) { q.set(k, s.pol[k]); });
+    if (s.maxIn) q.set('in', s.maxIn);
+    if (s.maxOut) q.set('out', s.maxOut);
+    var sizes = Object.keys(s.sizes); if (sizes.length) q.set('size', sizes.join(','));
     var qs = q.toString();
     return location.pathname + (qs ? '?' + qs : '') + (hash || '');
   }
@@ -112,7 +123,7 @@
   // A sheet is opened by an ordinary fragment navigation (#m/<id>, #filters),
   // the same thing a plain in-page link does. Every browser, and every in-app
   // browser, records that as a history entry, so Back closes the sheet.
-  var sheetsOpened = 0;
+  var sheetsOpened = 0, pendingSort = '';
   function openSheet(hash) {
     if (location.hash === hash) { apply(); return; }
     sheetsOpened++;
@@ -141,6 +152,10 @@
     if (s.provider && skip !== 'provider' && r.provider !== s.provider) return false;
     if (s.mode && skip !== 'mode' && r.mode !== s.mode) return false;
     for (var k in s.pol) if (skip !== 'pol:' + k && !polPass(r, k, s.pol[k])) return false;
+    if (s.maxIn && skip !== 'in' && !(r.pin !== null && r.pin <= s.maxIn)) return false;
+    if (s.maxOut && skip !== 'out' && !(r.pout !== null && r.pout <= s.maxOut)) return false;
+    var zs = Object.keys(s.sizes);
+    if (zs.length && skip !== 'size' && !s.sizes[r.size]) return false;
     return true;
   }
   function visible() { return C.sortRows(rows.filter(function (r) { return matches(r, S); }), S.sort); }
@@ -151,7 +166,8 @@
     return n;
   }
   function activeFilterCount() {
-    return Object.keys(S.caps).length + Object.keys(S.flags).length + Object.keys(S.pol).length + (S.privacy ? 1 : 0) + (S.provider ? 1 : 0) + (S.mode ? 1 : 0);
+    return Object.keys(S.caps).length + Object.keys(S.flags).length + Object.keys(S.pol).length + Object.keys(S.sizes).length +
+      (S.privacy ? 1 : 0) + (S.provider ? 1 : 0) + (S.mode ? 1 : 0) + (S.maxIn ? 1 : 0) + (S.maxOut ? 1 : 0);
   }
 
   // ------------------------------------------------------------------ cards
@@ -162,10 +178,18 @@
     return MONTHS[d.getUTCMonth()] + ' ' + d.getUTCDate() + (d.getUTCFullYear() !== now.getUTCFullYear() ? ', ' + d.getUTCFullYear() : '');
   }
   function isNew(r) { return r.created && (fetchedAt / 1000 - r.created) < 14 * 86400; }
-  function mark(r, size) {
-    return r.mark
-      ? '<img class="mark" src="assets/providers/' + r.mark + '-48.png" alt="" width="' + size + '" height="' + size + '" loading="lazy" decoding="async">'
-      : '<span class="mark none" aria-hidden="true">' + esc((r.provider || r.name).charAt(0).toUpperCase()) + '</span>';
+  // The model's own logo in its brand colours, on a light tile like an app icon.
+  function hueOf(s) { var h = 0; s = String(s || ''); for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360; return h; }
+  function mark(r, big) {
+    var cls = 'mark' + (big ? ' big' : '');
+    return r.brand
+      ? '<span class="' + cls + '" aria-hidden="true"><img src="assets/brands/' + r.brand + '.svg" alt="" width="20" height="20" loading="lazy" decoding="async"></span>'
+      : '<span class="' + cls + ' none" style="--h:' + hueOf(r.provider || r.name) + '" aria-hidden="true">' + esc((r.provider || r.name).charAt(0).toUpperCase()) + '</span>';
+  }
+  function sizeText(r) {
+    var p = r.params;
+    if (!p || !p.total) return '';
+    return C.fmtParams(p.total) + (p.active ? ' · ' + C.fmtParams(p.active) + ' active' : '');
   }
   function tags(r) {
     var t = '';
@@ -178,6 +202,7 @@
   function subline(r) {
     var bits = [];
     if (r.provider) bits.push(r.provider);
+    if (r.params && r.params.total) bits.push(sizeText(r));
     if (r.type === 'video' && r.mode) bits.push(r.mode);   // the type itself is the coloured tag below
     if (r.ctx) bits.push(C.fmtTokens(r.ctx) + (r.type === 'embedding' ? ' in' : ' ctx'));
     if (r.voices && r.voices.length) bits.push(r.voices.length + ' voices');
@@ -218,7 +243,7 @@
   }
   function cardHtml(r) {
     var href = '#m/' + esc(encodeURIComponent(r.id));
-    return '<a class="m-head" href="' + href + '" data-open="' + esc(r.id) + '">' + mark(r, 22) +
+    return '<a class="m-head" href="' + href + '" data-open="' + esc(r.id) + '">' + mark(r) +
         '<span class="m-name">' + esc(r.name) + '</span><span class="m-tags">' + tags(r) + '</span>' +
         '<span class="m-sub">' + esc(subline(r)) + '</span>' + icon('chevron', 'sm m-go') + '</a>' +
       '<button class="copy" type="button" data-copy="' + esc(r.id) + '" aria-label="Copy model ID ' + esc(r.id) + '"><code>' + esc(r.id) + '</code><span class="copy-cta">' + icon('copy', 'sm') + 'Copy</span></button>' +
@@ -257,7 +282,10 @@
     var n = activeFilterCount();
     $('count').textContent = list.length + (list.length === 1 ? ' model' : ' models');
     $('filterCount').hidden = !n; $('filterCount').textContent = n;
-    $('clearBtn').hidden = !(n || S.q);
+    $('filterBtn').classList.toggle('on', !!n);
+    $('sortLabel').textContent = SORT_SHORT[S.sort] || 'Sort';
+    $('sortBtn').classList.toggle('on', S.sort !== 'newest');
+    renderActive();
     if (!list.length) {
       el.innerHTML = '<div class="empty"><h2>No model matches</h2><p>' +
         (S.q ? 'Nothing matches “' + esc(S.q) + '” with these filters. ' : 'These filters leave nothing standing. ') +
@@ -279,11 +307,62 @@
     })();
   }
 
+  // What is set, as pills that undo themselves, so nothing is hidden in a sheet.
+  function renderActive() {
+    var pills = [];
+    var pill = function (attrs, label) { pills.push('<button class="pill" type="button" ' + attrs + ' aria-label="Remove ' + esc(label) + '">' + esc(label) + A.icon('close', 'sm') + '</button>'); };
+    if (S.q) pill('data-act="qclear"', '“' + S.q + '”');
+    if (S.maxIn) pill('data-rm="in"', 'Input ≤ ' + C.fmtUsd(S.maxIn));
+    if (S.maxOut) pill('data-rm="out"', 'Output ≤ ' + C.fmtUsd(S.maxOut));
+    Object.keys(S.sizes).forEach(function (z) { pill('data-rm="size:' + z + '"', 'Size ' + C.SIZES.filter(function (x) { return x.key === z; })[0].label); });
+    Object.keys(S.caps).forEach(function (c) { pill('data-rm="cap:' + c + '"', C.CAP_BY_KEY[c].label); });
+    Object.keys(S.flags).forEach(function (f) { pill('data-rm="flag:' + f + '"', FLAGS.filter(function (x) { return x.key === f; })[0].label); });
+    if (S.privacy) pill('data-rm="privacy"', S.privacy === 'private' ? 'Private' : 'Anonymized');
+    if (S.provider) pill('data-rm="provider"', S.provider);
+    if (S.mode) pill('data-rm="mode"', S.mode);
+    Object.keys(S.pol).forEach(function (k) { pill('data-rm="pol:' + k + '"', POL_LABEL[k] + ': ' + S.pol[k]); });
+    if (pills.length > 1) pills.push('<button class="pill clear" type="button" data-act="clear">Clear all</button>');
+    $('activeChips').innerHTML = pills.join('');
+  }
+
+  // ------------------------------------------------------------------ sort sheet
+  var SORT_ICON = { Date: 'M8 3v4M16 3v4M4 10h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z', Price: 'M12 3v18M16.5 7.5C16 5.9 14.3 5 12 5c-2.8 0-4.5 1.3-4.5 3.2 0 4.6 9 2.4 9 7 0 2-1.8 3.3-4.5 3.3-2.4 0-4.2-1-4.8-2.8', Size: 'M4 20h4V12H4ZM10 20h4V7h-4ZM16 20h4V3h-4Z', Context: 'M4 6h16M4 10h16M4 14h10M4 18h7', Name: 'M4 18 8 6l4 12M5.5 14h5M14 6h6l-6 12h6' };
+  function renderSort() {
+    var pool = rows.filter(function (r) { return S.type === 'all' || r.type === S.type; });
+    var have = {
+      in: pool.some(function (r) { return r.pin !== null; }),
+      out: pool.some(function (r) { return r.pout !== null; }),
+      params: pool.some(function (r) { return r.params.total; }),
+      context: pool.some(function (r) { return r.ctx; }),
+    };
+    have['params-asc'] = have.params;
+    var groups = [];
+    SORTS.forEach(function (o) {
+      var g = groups.filter(function (x) { return x.name === o.group; })[0];
+      if (!g) { g = { name: o.group, opts: [] }; groups.push(g); }
+      if (have[o.key] === false) return;
+      g.opts.push(o);
+    });
+    $('sortBody').innerHTML = groups.filter(function (g) { return g.opts.length; }).map(function (g) {
+      return '<div class="sgroup"><h3><svg class="ico sm" viewBox="0 0 24 24" aria-hidden="true"><path d="' + SORT_ICON[g.name] + '"/></svg>' + g.name + '</h3><div class="sopts">' + g.opts.map(function (o) {
+        var on = S.sort === o.key;
+        return '<button class="sopt" type="button" role="radio" aria-checked="' + on + '" data-sort="' + o.key + '"><span>' + esc(o.label) + (o.hint ? '<small>' + esc(o.hint) + '</small>' : '') + '</span>' + (on ? A.icon('check', 'sm') : '') + '</button>';
+      }).join('') + '</div></div>';
+    }).join('') + '<p class="hint">Models with no figure for the chosen order go last.</p>';
+  }
+  function placeSort() {
+    var el = $('sort'), b = $('sortBtn').getBoundingClientRect();
+    if (window.matchMedia('(min-width: 860px)').matches) {
+      el.style.top = Math.round(b.bottom + 6) + 'px';
+      el.style.left = Math.round(Math.max(12, Math.min(b.right - 320, window.innerWidth - 332))) + 'px';
+    } else { el.style.top = ''; el.style.left = ''; }
+  }
+
   function stamp() {
     var el = $('fresh');
     if (!el || !fetchedAt) return;
     var mins = Math.max(0, Math.round((Date.now() - fetchedAt) / 60000));
-    el.textContent = 'Venice API, ' + (mins < 1 ? 'just now' : mins < 60 ? mins + ' min ago' : Math.round(mins / 60) + ' h ago');
+    el.textContent = 'live from Venice, ' + (mins < 1 ? 'just now' : mins < 60 ? mins + ' min ago' : Math.round(mins / 60) + ' h ago');
   }
 
   // ------------------------------------------------------------------ filter sheet
@@ -295,6 +374,22 @@
     var inType = function (r) { return true; };
     var has = function (test) { return rows.some(function (r) { return (S.type === 'all' || r.type === S.type) && test(r); }); };
 
+    if (has(function (r) { return r.pin !== null; })) {
+      var priceRow = function (key, steps, label, test) {
+        return '<div class="opt-row"><span>' + label + '</span><div class="opts">' + steps.map(function (v) {
+          return optChip('data-' + key + '="' + v + '"', '≤ ' + C.fmtUsd(v), countIf(key, function (r) { return test(r, v); }), S[key === 'in' ? 'maxIn' : 'maxOut'] === v);
+        }).join('') + '</div></div>';
+      };
+      html += '<section class="sec"><h3>Price per 1M tokens</h3>' +
+        priceRow('in', IN_STEPS, 'Input', function (r, v) { return r.pin !== null && r.pin <= v; }) +
+        (has(function (r) { return r.pout !== null; }) ? priceRow('out', OUT_STEPS, 'Output', function (r, v) { return r.pout !== null && r.pout <= v; }) : '') +
+        '<p class="hint">Applies to models priced by the token. Image, video and audio models have no input or output rate, so they drop out.</p></section>';
+    }
+    if (has(function (r) { return r.params.total; })) {
+      html += '<section class="sec"><h3>Size <span class="unit">total parameters</span></h3><div class="opts">' + C.SIZES.map(function (z) {
+        return optChip('data-size="' + z.key + '"', z.label, countIf('size', function (r) { return r.size === z.key; }), S.sizes[z.key]);
+      }).join('') + '</div><p class="hint">Read from the model name, Venice\'s description or the maker\'s model card. Closed models do not publish a size.</p></section>';
+    }
     if (has(function (r) { return r.caps.length; })) {
       html += '<section class="sec"><h3>Can do</h3><div class="opts">' + C.CAPS.map(function (c) {
         return optChip('data-cap="' + c.key + '" style="--h:' + CAP_HUE[c.key] + '"', c.label, countIf('cap:' + c.key, function (r) { return r.caps.indexOf(c.key) !== -1; }), S.caps[c.key]);
@@ -326,8 +421,11 @@
     var vendors = {};
     rows.forEach(function (r) { if (r.provider && matches(r, S, 'provider')) vendors[r.provider] = (vendors[r.provider] || 0) + 1; });
     if (S.provider && !vendors[S.provider]) vendors[S.provider] = 0;
-    html += '<section class="sec"><h3>Built by</h3><select class="field" id="vendorSel" aria-label="Vendor"><option value="">Any vendor</option>' +
-      Object.keys(vendors).sort().map(function (v) { return '<option value="' + esc(v) + '"' + (S.provider === v ? ' selected' : '') + '>' + esc(v) + ' (' + vendors[v] + ')</option>'; }).join('') + '</select></section>';
+    var vbrand = {};
+    rows.forEach(function (r) { if (r.provider && !vbrand[r.provider]) vbrand[r.provider] = r; });
+    html += '<section class="sec"><h3>Built by</h3><div class="opts vendors">' + Object.keys(vendors).sort().map(function (v) {
+      return '<button class="chip" type="button" data-vendor="' + esc(v) + '" aria-pressed="' + (S.provider === v) + '">' + mark(vbrand[v] || { provider: v, name: v }) + esc(v) + ' <b>' + vendors[v] + '</b></button>';
+    }).join('') + '</div></section>';
 
     $('filterBody').innerHTML = html;
     var n = visible().length;
@@ -352,8 +450,8 @@
   }
   function renderDetail(r) {
     var meta = C.TYPE_META[r.type] || {};
-    $('dTitle').textContent = r.name;
-    $('dSub').textContent = [r.provider, C.typeLabel(r.type), r.mode].filter(Boolean).join(' · ');
+    $('dTitle').innerHTML = mark(r, true) + '<span>' + esc(r.name) + '</span>';
+    $('dSub').textContent = [r.provider, C.typeLabel(r.type), r.mode, sizeText(r)].filter(Boolean).join(' · ');
     var h = '';
     var t = typeTag(r) + tags(r) + (r.uncensored ? '<span class="tag accent">Uncensored</span>' : '') + (r.recommended ? '<span class="tag">Venice pick</span>' : '') +
       '<span class="tag">' + (r.privacy === 'private' ? 'Private, Venice-hosted' : r.privacy === 'anonymized' ? 'Anonymized, proxied' : esc(r.privacy)) + '</span>';
@@ -434,13 +532,14 @@
   // ------------------------------------------------------------------ apply: URL → screen
   var lastSheet = '';
   function setSheet(which) {
-    ['detail', 'filters'].forEach(function (id) {
+    ['detail', 'filters', 'sort'].forEach(function (id) {
       var open = id === which;
       $(id).classList.toggle('open', open);
       $(id).setAttribute('aria-hidden', String(!open));
       if ('inert' in $(id)) $(id).inert = !open;
     });
     $('scrim').classList.toggle('open', !!which);
+    $('scrim').classList.toggle('light', which === 'sort');
     document.documentElement.style.overflow = which ? 'hidden' : '';
     if (!which) stopAudio();
     if (which && which !== lastSheet) { var c = $(which).querySelector('.sheet-close'); if (c) c.focus({ preventScroll: true }); }
@@ -454,7 +553,6 @@
     var input = $('q');
     if (document.activeElement !== input) input.value = S.q;
     $('qClear').hidden = !S.q;
-    $('sort').value = S.sort;
     if (changed) { renderTabs(); renderList(); }
     stamp();
     if (hash.indexOf('#m/') === 0) {
@@ -464,11 +562,24 @@
     }
     document.title = 'Venice AI models and prices · V’s MultiGen AI Chat';
     if (hash === '#filters') { renderFilters(); setSheet('filters'); return; }
+    if (hash === '#sort') { renderSort(); placeSort(); setSheet('sort'); return; }
     setSheet('');
   }
 
   // ------------------------------------------------------------------ events
   function mutate(fn, push) { var s = readUrl(); fn(s); go(s, location.hash === '#filters' ? '#filters' : '', push); }
+  function remove(key) {
+    mutate(function (s) {
+      var p = key.split(':');
+      if (p[0] === 'in') s.maxIn = null;
+      else if (p[0] === 'out') s.maxOut = null;
+      else if (p[0] === 'size') delete s.sizes[p[1]];
+      else if (p[0] === 'cap') delete s.caps[p[1]];
+      else if (p[0] === 'flag') delete s.flags[p[1]];
+      else if (p[0] === 'pol') delete s.pol[p[1]];
+      else s[p[0]] = '';
+    });
+  }
 
   document.addEventListener('click', function (e) {
     var t = e.target;
@@ -486,11 +597,26 @@
     if ((el = t.closest('[data-privacy]'))) return mutate(function (s) { var k = el.getAttribute('data-privacy'); s.privacy = s.privacy === k ? '' : k; });
     if ((el = t.closest('[data-mode]'))) return mutate(function (s) { var k = el.getAttribute('data-mode'); s.mode = s.mode === k ? '' : k; });
     if ((el = t.closest('[data-pol]'))) return mutate(function (s) { var k = el.getAttribute('data-pol'), val = el.getAttribute('data-val'); if (s.pol[k] === val) delete s.pol[k]; else s.pol[k] = val; });
+    if ((el = t.closest('[data-in]'))) return mutate(function (s) { var v = parseFloat(el.getAttribute('data-in')); s.maxIn = s.maxIn === v ? null : v; });
+    if ((el = t.closest('[data-out]'))) return mutate(function (s) { var v = parseFloat(el.getAttribute('data-out')); s.maxOut = s.maxOut === v ? null : v; });
+    if ((el = t.closest('[data-size]'))) return mutate(function (s) { var k = el.getAttribute('data-size'); if (s.sizes[k]) delete s.sizes[k]; else s.sizes[k] = 1; });
+    if ((el = t.closest('[data-vendor]'))) return mutate(function (s) { var k = el.getAttribute('data-vendor'); s.provider = s.provider === k ? '' : k; });
+    if ((el = t.closest('[data-rm]'))) return remove(el.getAttribute('data-rm'));
+    if ((el = t.closest('[data-sort]'))) {
+      var sk = el.getAttribute('data-sort');
+      // Pick and go: the sheet closes on the choice, and the URL keeps it.
+      var s2 = readUrl(); s2.sort = sk;
+      if (sheetsOpened > 0) { pendingSort = sk; history.back(); }   // popstate lands it on the entry below
+      else go(s2, '', false);
+      window.scrollTo(0, 0);
+      return;
+    }
     if ((el = t.closest('.v-play'))) return playVoice(el);
     var act = t.closest('[data-act]');
     if (!act) return;
     switch (act.getAttribute('data-act')) {
       case 'filters': openSheet('#filters'); break;
+      case 'sort': openSheet('#sort'); break;
       case 'close': closeSheet(); break;
       case 'clear': mutate(function (s) { var keep = { type: s.type, sort: s.sort }; Object.assign(s, blank(), keep); }); $('q').value = ''; break;
       case 'qclear': $('q').value = ''; mutate(function (s) { s.q = ''; }); $('q').focus(); break;
@@ -511,10 +637,6 @@
     typing = setTimeout(function () { mutate(function (s) { s.q = v.trim(); }); }, 90);
   });
   $('q').addEventListener('keydown', function (e) { if (e.key === 'Enter') this.blur(); });
-  $('sort').addEventListener('change', function () { var v = this.value; mutate(function (s) { s.sort = v; }); });
-  document.addEventListener('change', function (e) {
-    if (e.target.id === 'vendorSel') { var v = e.target.value; mutate(function (s) { s.provider = v; }); }
-  });
   document.addEventListener('input', function (e) {
     if (e.target.id !== 'budget') return;
     var b = Number(e.target.value);
@@ -533,6 +655,10 @@
     if (lastSheet === 'filters' && location.hash !== '#filters') {
       try { history.replaceState(history.state, '', urlFor(S, location.hash)); } catch (e) { /* sandboxed */ }
     }
+    if (pendingSort) {
+      var s3 = readUrl(); s3.sort = pendingSort; pendingSort = '';
+      try { history.replaceState(history.state, '', urlFor(s3, location.hash)); } catch (e) { /* sandboxed */ }
+    }
     apply();
   });
   window.addEventListener('hashchange', apply);
@@ -544,7 +670,14 @@
   setInterval(stamp, 60000);
 
   // ------------------------------------------------------------------ start
-  $('sort').innerHTML = SORTS.map(function (s) { return '<option value="' + s[0] + '">' + s[1] + '</option>'; }).join('');
+  // On a phone the search bar tucks away while scrolling down the list and comes back on the way up.
+  var lastY = window.scrollY, tools = $('tools');
+  window.addEventListener('scroll', function () {
+    var y = window.scrollY;
+    if (Math.abs(y - lastY) < 6) return;
+    tools.classList.toggle('tucked', y > lastY && y > 160 && !lastSheet && document.activeElement !== $('q'));
+    lastY = y;
+  }, { passive: true });
   var boot = $('boot'), started = false;
   if (boot) { try { started = install(JSON.parse(boot.textContent), 'boot'); } catch (e) { started = false; } }
   if (!started) { try { started = install(JSON.parse(localStorage.getItem(CACHE_KEY) || 'null'), 'cache'); } catch (e) { started = false; } }

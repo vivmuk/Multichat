@@ -73,6 +73,28 @@ function request(port, pathname, opts) {
     assert.strictEqual(v.voice.source, 'Venice API');
     assert.strictEqual(row('venice-sd35').policy.filter.state, 'open');
   });
+  await test('parameters: read from the name, the description or the ID, never guessed', () => {
+    const p = (id, name, desc) => C.paramsOf(id, name, desc);
+    assert.deepStrictEqual(p('qwen-4-35b-a3b', 'Qwen 4 35B A3B', ''), { total: 35, active: 3, src: 'name' });
+    assert.strictEqual(p('x', 'Qwen 3.8 2.4T', '').total, 2400);
+    assert.deepStrictEqual(p('deepseek-v4-pro', 'DeepSeek V4 Pro', 'DeepSeek V4 Pro is a 1.6T-parameter Mixture-of-Experts model with 49B active parameters'), { total: 1600, active: 49, src: 'description' });
+    assert.deepStrictEqual(p('nvidia-nemotron-3-ultra-550b-a55b', 'NVIDIA Nemotron 3 Ultra', ''), { total: 550, active: 55, src: 'model ID' });
+    assert.strictEqual(p('text-embedding-qwen3-0-6b', 'Qwen3 Embedding', '').total, 0.6);
+    assert.strictEqual(p('claude-opus-5', 'Claude Opus 5', 'Anthropic flagship.').total, 0);
+    assert.strictEqual(C.fmtParams(2400), '2.4T');
+    assert.strictEqual(C.fmtParams(0.6), '600M');
+  });
+  await test('input and output price filters, size buckets and the new sorts', () => {
+    const text = rows.filter(r => r.type === 'text');
+    assert.ok(C.query(rows, { max_in: 1 }).every(r => r.pin !== null && r.pin <= 1));
+    assert.ok(C.query(rows, { max_out: 5 }).every(r => r.pout !== null && r.pout <= 5));
+    const byOut = C.sortRows(text.slice(), 'out');
+    for (let i = 1; i < byOut.length; i++) if (byOut[i].pout !== null) assert.ok(byOut[i - 1].pout !== null && byOut[i - 1].pout <= byOut[i].pout);
+    const big = C.sortRows(text.slice(), 'params');
+    const known = big.filter(r => r.params.total);
+    assert.ok(known.length && big.indexOf(known[known.length - 1]) === known.length - 1, 'undisclosed sizes go last');
+    assert.ok(C.SORTS.every(s => s.key && s.label));
+  });
   await test('query: type, capability, price ceiling and sort', () => {
     const cheap = C.query(rows, { type: 'text', sort: 'price' });
     assert.ok(cheap.length >= 2 && cheap[0].price.sort <= cheap[1].price.sort);
@@ -103,7 +125,7 @@ function request(port, pathname, opts) {
     assert.strictEqual(again.status, 304);
   });
   await test('every page is served and none pulls a third-party stylesheet or font', async () => {
-    for (const p of ['/chat.html', '/benchmark.html', '/api-guide.html', '/agents.html', '/chat', '/fusion', '/models']) {
+    for (const p of ['/chat.html', '/api-guide.html', '/agents.html', '/chat', '/fusion', '/models']) {
       const r = await get(p);
       assert.strictEqual(r.status, 200, p);
       const head = r.body.slice(0, r.body.indexOf('</head>'));
@@ -113,6 +135,12 @@ function request(port, pathname, opts) {
   await test('old addresses redirect', async () => {
     assert.strictEqual((await get('/dashboard.html')).status, 301);
     assert.strictEqual((await get('/index.html')).headers.location, '/');
+    assert.strictEqual((await get('/benchmark.html')).headers.location, '/chat.html');
+  });
+  await test('brand marks are served for every mapped model', async () => {
+    const fs = require('fs');
+    for (const r of rows) if (r.brand) assert.ok(fs.existsSync(path.join(__dirname, '..', 'assets', 'brands', r.brand + '.svg')), r.id + ' → ' + r.brand);
+    assert.strictEqual((await get('/assets/brands/claude-color.svg')).status, 200);
   });
   await test('private files are not served', async () => {
     for (const p of ['/server.js', '/package.json', '/.git/config', '/test/fixture.json', '/PRODUCT.md', '/assets/../server.js', '/%2e%2e/etc/passwd']) {

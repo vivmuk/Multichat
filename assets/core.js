@@ -464,11 +464,12 @@ const PROVIDER_RULES = [
   [/^(tts-|text-embedding-)qwen/i, 'Alibaba'],
   [/^text-embedding-(3-|ada)/i, 'OpenAI'],
   [/^text-embedding-nemotron/i, 'NVIDIA'],
-  [/^(qwen|wan-|e2ee-qwen|happyhorse)/i, 'Alibaba'],
+  [/^(qwen|wan-|e2ee-qwen|happyhorse|happywan)/i, 'Alibaba'],
   [/^(openai|gpt|o[0-9]|chatgpt|e2ee-gpt|sora)/i, 'OpenAI'],
   [/^(claude|anthropic)/i, 'Anthropic'],
-  [/^(gemini|gemma|google-|veo|nano-banana|lyria|tts-gemini|imagen)/i, 'Google'],
-  [/^(zai|z-ai|z-image|glm|e2ee-glm|olafangensan-glm)/i, 'Z.ai'],
+  [/^(gemini|gemma|google-|veo|nano-banana|lyria|tts-gemini|imagen|e2ee-gemma)/i, 'Google'],
+  [/^z-image/i, 'Alibaba'],
+  [/^(zai|z-ai|glm|e2ee-glm|olafangensan-glm)/i, 'Z.ai'],
   [/^(deepseek|e2ee-deepseek)/i, 'DeepSeek'],
   [/^(grok|xai|tts-xai|stt-xai)/i, 'xAI'],
   [/^(kimi|moonshot|e2ee-kimi)/i, 'Moonshot'],
@@ -493,7 +494,17 @@ const PROVIDER_RULES = [
   [/^stable-/i, 'Stability AI'],
   [/^tts-inworld/i, 'Inworld'],
   [/^flux/i, 'Black Forest'],
-  [/^hunyuan/i, 'Tencent'],
+  [/^(hunyuan|hy\d)/i, 'Tencent'],
+  [/^muse-/i, 'Meta'],
+  [/^amazon-/i, 'Amazon'],
+  [/^(mai-image|text-embedding-multilingual-e5)/i, 'Microsoft'],
+  [/^text-embedding-bge/i, 'BAAI'],
+  [/^longcat/i, 'Meituan'],
+  [/^inkling/i, 'Thinking Machines'],
+  [/^ovi-/i, 'Character.AI'],
+  [/^tts-chatterbox/i, 'Resemble AI'],
+  [/^tts-orpheus/i, 'Canopy Labs'],
+  [/^(upscaler$|clef-)/i, 'Venice'],
   [/^krea/i, 'Krea'],
   [/^fal-ai\//i, 'fal.ai'],
   [/^(venice|jev-)/i, 'Venice'],
@@ -506,6 +517,134 @@ function providerOf(id) {
   const s = String(id || '');
   for (const pair of PROVIDER_RULES) if (pair[0].test(s)) return pair[1];
   return '';
+}
+
+// =====================================================================
+// BRAND MARKS — the model's own logo where it has one (Claude, Gemini,
+// Qwen, Kimi…), the maker's logo otherwise, in the brand's own colours.
+// Files live in assets/brands/ (from @lobehub/icons, MIT).
+// =====================================================================
+const BRAND_RULES = [
+  [/^(claude|anthropic)/i, 'claude-color'],
+  [/sora/i, 'sora-color'],
+  [/(^|-)gemma/i, 'gemma-color'],
+  [/^nano-banana/i, 'nanobanana-color'],
+  [/gemini/i, 'gemini-color'],
+  [/^(veo|lyria|imagen|google-)/i, 'google-color'],
+  [/qwen/i, 'qwen-color'],
+  [/^(wan-|happywan|z-image)/i, 'alibaba-color'],
+  [/^happyhorse/i, 'happyhorse'],
+  [/deepseek/i, 'deepseek-color'],
+  [/(glm|^zai|^z-ai)/i, 'zai'],
+  [/grok/i, 'grok'],
+  [/xai/i, 'xai'],
+  [/kimi/i, 'kimi-color'],
+  [/hailuo/i, 'hailuo-color'],
+  [/minimax/i, 'minimax-color'],
+  [/(nvidia|nemotron|parakeet)/i, 'nvidia-color'],
+  [/^(llama|meta-)/i, 'meta-color'],
+  [/^muse-/i, 'muse-color'],
+  [/(mistral|magistral|devstral|pixtral)/i, 'mistral-color'],
+  [/^(seed|seedance|seedream)/i, 'bytedance-color'],
+  [/^xiaomi/i, 'xiaomimimo'],
+  [/^kling/i, 'kling-color'],
+  [/^runway/i, 'runway'],
+  [/^luma/i, 'luma-color'],
+  [/^ideogram/i, 'ideogram'],
+  [/^recraft/i, 'recraft'],
+  [/^krea/i, 'krea'],
+  [/^topaz/i, 'topazlabs'],
+  [/^ltx/i, 'lightricks'],
+  [/^pixverse/i, 'pixverse-color'],
+  [/^vidu/i, 'vidu-color'],
+  [/^(stable-|venice-sd35)/i, 'stability-color'],
+  [/^flux/i, 'flux'],
+  [/^(hunyuan|hy\d)/i, 'hunyuan-color'],
+  [/elevenlabs/i, 'elevenlabs'],
+  [/^fal-ai\//i, 'fal-color'],
+  [/^(venice|jev-|clef-|upscaler$)/i, 'venice-color'],
+  [/^aion/i, 'aionlabs-color'],
+  [/^mercury/i, 'inception'],
+  [/^(hermes|nous)/i, 'nousresearch'],
+  [/^longcat/i, 'longcat-color'],
+  [/^amazon-/i, 'aws-color'],
+  [/^(mai-image|text-embedding-multilingual-e5)/i, 'microsoft-color'],
+  [/^text-embedding-bge/i, 'baai'],
+  [/^bria/i, 'briaai-color'],
+  [/(^openai|gpt|^o\d|whisper|^text-embedding-(3|ada)|dall-?e)/i, 'openai'],
+];
+function brandOf(id) {
+  const s = String(id || '');
+  for (const pair of BRAND_RULES) if (pair[0].test(s)) return pair[1];
+  return '';
+}
+
+// =====================================================================
+// PARAMETERS — how big a model is, never guessed. Read from the name
+// ("Qwen 4 35B A3B"), then from Venice's own description ("a 1.6T-parameter
+// Mixture-of-Experts model with 49B active"), then from the ID, then from a
+// short table of figures the makers published. Closed models say nothing,
+// and the catalogue says "Undisclosed" rather than inventing a number.
+// =====================================================================
+const PUBLISHED_PARAMS = [
+  [/^deepseek-v3\.?2/i, 671, 37, 'DeepSeek V3.2 model card'],
+  [/glm-4\.?[67]-flash/i, 30, 3, 'GLM-4.7-Flash model card'],
+  [/glm-4\.?[67]$/i, 355, 32, 'GLM-4.6 / 4.7 model card'],
+  [/^openai\/whisper-large-v3/i, 1.55, 0, 'Whisper large-v3 model card'],
+  [/^fal-ai\/wizper/i, 1.55, 0, 'Whisper large-v3 model card'],
+  [/^tts-kokoro/i, 0.082, 0, 'Kokoro-82M model card'],
+  [/^text-embedding-bge-m3/i, 0.568, 0, 'BGE-M3 model card'],
+  [/^text-embedding-bge-en-icl/i, 7.1, 0, 'BGE-EN-ICL model card'],
+  [/^text-embedding-multilingual-e5-large/i, 0.56, 0, 'multilingual-e5-large model card'],
+  [/^text-embedding-nemotron-embed-vl-1b/i, 1, 0, 'name'],
+];
+const UNIT = { m: 1e-3, million: 1e-3, b: 1, billion: 1, t: 1e3, trillion: 1e3 };
+function num(n, u) { return parseFloat(n) * UNIT[String(u).toLowerCase()]; }
+function paramsOf(id, name, desc) {
+  const out = { total: 0, active: 0, src: '' };
+  // Name: "Qwen 3.5 397B", "Gemma 4 26B A4B", "Qwen 3.8 2.4T", "Parakeet 0.6B".
+  const nm = String(name || '').match(/(?:^|[\s(])(\d+(?:\.\d+)?)\s?([BT])\b(?:[\s-]+A(\d+(?:\.\d+)?)B\b)?/i);
+  if (nm) { out.total = num(nm[1], nm[2]); if (nm[3]) out.active = parseFloat(nm[3]); out.src = 'name'; }
+  const d = String(desc || '');
+  if (!out.total) {
+    const dm = d.match(/(\d+(?:\.\d+)?)\s?-?\s?(trillion|billion|million|[BTM])\s?-?\s?(?:total\s+|backbone\s+)?parameters?/i)
+            || d.match(/(\d+(?:\.\d+)?)\s?([BT])\s+total\b/i);
+    if (dm) { out.total = num(dm[1], dm[2]); out.src = 'description'; }
+  }
+  if (!out.total) {
+    // ID: "-550b-a55b", "-0-6b", "-120b". A decimal written with a dash ("0-6b") only when it starts at 0.
+    const im = String(id || '').match(/(?:^|[-_.\/])(0-\d+|\d+(?:\.\d+)?)([bt])(?=$|[-_.])(?:-a(\d+)b)?/i);
+    if (im) { out.total = num(im[1].replace('-', '.'), im[2]); if (im[3]) out.active = parseFloat(im[3]); out.src = 'model ID'; }
+  }
+  if (!out.total) {
+    const pub = PUBLISHED_PARAMS.find(p => p[0].test(String(id || '')));
+    if (pub) { out.total = pub[1]; out.active = pub[2]; out.src = pub[3]; }
+  }
+  if (out.total && !out.active) {
+    const ia = String(id || '').match(/-a(\d+(?:\.\d+)?)b(?=$|[-_.])/i);
+    if (ia) out.active = parseFloat(ia[1]);
+  }
+  if (out.total && !out.active) {
+    const am = d.match(/(\d+(?:\.\d+)?)\s?B\s+(?:parameters\s+)?(?:active|activated)\b/i);
+    if (am && parseFloat(am[1]) < out.total) out.active = parseFloat(am[1]);
+  }
+  if (out.active >= out.total) out.active = 0;
+  return out;
+}
+// Buckets on total parameters, in billions.
+const SIZES = [
+  { key: 'xs', label: 'Under 10B', test: b => b > 0 && b < 10 },
+  { key: 's',  label: '10–50B',    test: b => b >= 10 && b < 50 },
+  { key: 'm',  label: '50–250B',   test: b => b >= 50 && b < 250 },
+  { key: 'l',  label: '250B–1T',   test: b => b >= 250 && b < 1000 },
+  { key: 'xl', label: '1T and up', test: b => b >= 1000 },
+  { key: 'na', label: 'Undisclosed', test: b => !b },
+];
+function fmtParams(b) {
+  if (!b) return '';
+  if (b >= 1000) return (b / 1000).toFixed(b % 1000 ? 1 : 0).replace(/\.0$/, '') + 'T';
+  if (b < 1) return Math.round(b * 1000) + 'M';
+  return (b < 10 ? String(Number(b.toFixed(2))) : String(Math.round(b))) + 'B';
 }
 
 // =====================================================================
@@ -763,6 +902,11 @@ function normalize(raw, videoPrices) {
     desc: spec.description || '',
     provider,
     mark: PROVIDER_SLUGS[provider] || '',
+    brand: brandOf(raw.id),
+    params: paramsOf(raw.id, spec.name, spec.description),
+    size: '',
+    pin: null,             // input price per 1M tokens, where a model has one
+    pout: null,            // output price per 1M tokens
     beta: !!spec.betaModel,
     offline: !!spec.offline,
     uncensored: !!spec.uncensored || sets.indexOf('uncensored') !== -1,
@@ -781,6 +925,14 @@ function normalize(raw, videoPrices) {
     raw,
   };
   const fact = (k, v) => { if (v !== undefined && v !== null && v !== '' && v !== 0) row.facts.push([k, String(v)]); };
+  const pr = spec.pricing || {};
+  if (type === 'text' || type === 'embedding' || type === 'decision') {
+    row.pin = usd(pr.input);
+    if (type !== 'embedding') row.pout = usd(pr.output);
+  }
+  const pb = row.params.total;
+  row.size = (SIZES.find(z => z.test(pb)) || SIZES[SIZES.length - 1]).key;
+  if (pb) fact('Parameters', fmtParams(pb) + ' total' + (row.params.active ? ', ' + fmtParams(row.params.active) + ' active' : '') + ' (from the ' + row.params.src + ')');
 
   if (type === 'text') {
     row.ctx = spec.availableContextTokens || raw.context_length || 0;
@@ -859,7 +1011,7 @@ function normalize(raw, videoPrices) {
 
   // Lower-cased haystack for the search box.
   row.hay = (row.id + ' ' + row.name + ' ' + provider + ' ' + typeLabel(type) + ' ' + row.mode + ' ' +
-    row.caps.join(' ') + ' ' + row.privacy + (row.uncensored ? ' uncensored' : '')).toLowerCase();
+    row.caps.join(' ') + ' ' + row.privacy + (row.uncensored ? ' uncensored' : '') + (pb ? ' ' + fmtParams(pb) : '')).toLowerCase();
   return row;
 }
 
@@ -914,6 +1066,7 @@ function agentRecord(row) {
   }
   if (row.ctx) rec.context_tokens = row.ctx;
   if (row.maxOut) rec.max_output_tokens = row.maxOut;
+  if (row.params.total) rec.parameters = { total_billions: row.params.total, active_billions: row.params.active || null, source: row.params.src };
   if (row.caps.length) rec.capabilities = row.caps;
   if (row.beta) rec.beta = true;
   if (row.offline) rec.offline = true;
@@ -1035,12 +1188,35 @@ function query(rows, f) {
   if (f.uncensored) out = out.filter(r => r.uncensored);
   if (f.online) out = out.filter(r => !r.offline);
   if (f.max_price !== undefined && f.max_price !== '' && !isNaN(f.max_price)) out = out.filter(r => r.price.sort <= Number(f.max_price));
+  if (f.max_in !== undefined && f.max_in !== '' && !isNaN(f.max_in)) out = out.filter(r => r.pin !== null && r.pin <= Number(f.max_in));
+  if (f.max_out !== undefined && f.max_out !== '' && !isNaN(f.max_out)) out = out.filter(r => r.pout !== null && r.pout <= Number(f.max_out));
+  if (f.size) { const want = String(f.size).split(','); out = out.filter(r => want.indexOf(r.size) !== -1); }
   return sortRows(out.slice(), f.sort);
 }
 
+// Sorts. A model with no figure for the key always goes last, whichever way.
+const SORTS = [
+  { key: 'newest',     label: 'Newest first',          group: 'Date' },
+  { key: 'oldest',     label: 'Oldest first',          group: 'Date' },
+  { key: 'price',      label: 'Cheapest first',        group: 'Price', hint: 'Lowest listed rate' },
+  { key: 'price-desc', label: 'Most expensive first',  group: 'Price' },
+  { key: 'in',         label: 'Cheapest input',        group: 'Price', hint: 'Per 1M input tokens' },
+  { key: 'out',        label: 'Cheapest output',       group: 'Price', hint: 'Per 1M output tokens' },
+  { key: 'params',     label: 'Largest first',         group: 'Size', hint: 'Total parameters' },
+  { key: 'params-asc', label: 'Smallest first',        group: 'Size', hint: 'Total parameters' },
+  { key: 'context',    label: 'Largest context',       group: 'Context' },
+  { key: 'name',       label: 'Name A–Z',              group: 'Name' },
+];
 function sortRows(list, key) {
   const byName = (a, b) => a.name.localeCompare(b.name);
+  const asc = f => (a, b) => { const x = f(a), y = f(b); const xn = x === null || !isFinite(x), yn = y === null || !isFinite(y); return (xn - yn) || (xn ? 0 : x - y) || byName(a, b); };
+  const desc = f => (a, b) => { const x = f(a), y = f(b); const xn = !x, yn = !y; return (xn - yn) || (xn ? 0 : y - x) || byName(a, b); };
   switch (key) {
+    case 'in':         return list.sort(asc(r => r.pin));
+    case 'out':        return list.sort(asc(r => r.pout));
+    case 'params':     return list.sort(desc(r => r.params.total));
+    case 'params-asc': return list.sort(asc(r => r.params.total || null));
+    case 'oldest':     return list.sort((a, b) => (a.created - b.created) || byName(a, b));
     case 'price':      return list.sort((a, b) => (a.price.sort - b.price.sort) || byName(a, b));
     case 'price-desc': return list.sort((a, b) => ((isFinite(b.price.sort) ? b.price.sort : -1) - (isFinite(a.price.sort) ? a.price.sort : -1)) || byName(a, b));
     case 'name':       return list.sort(byName);
@@ -1050,8 +1226,8 @@ function sortRows(list, key) {
 }
 
 return {
-  TYPE_META, TYPE_ORDER, CAPS, CAP_BY_KEY, POLICY_STATES, POLICY_AXES, PROVIDER_SLUGS,
-  typeLabel, providerOf, axisText, fmtUsd, fmtRange, fmtTokens, fmtCount, fmtDate, cellText,
+  TYPE_META, TYPE_ORDER, CAPS, CAP_BY_KEY, POLICY_STATES, POLICY_AXES, PROVIDER_SLUGS, SIZES, SORTS,
+  typeLabel, providerOf, brandOf, paramsOf, fmtParams, axisText, fmtUsd, fmtRange, fmtTokens, fmtCount, fmtDate, cellText,
   priceOf, normalize, build, parseVideoPrices, agentRecord, modelsMarkdown, modelMarkdown, query, sortRows,
 };
 });
