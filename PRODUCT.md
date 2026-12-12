@@ -32,7 +32,7 @@ Two things together that a neighbouring catalogue would have to copy as a set:
 - **Policy transparency made operational.** Licence/IP standing and content-policy traits (NSFW,
   likeness, native voice, image filter) are attached to each model and exposed as per-axis filters
   that carry live counts, so "what is actually available to me" is answerable rather than guessed.
-- **Browse, then use.** The catalogue, the chat, the benchmark and the API guide sit in one app, so
+- **Browse, then use.** The catalogue, the chat (with Fusion, Images and Batch) and the API guide sit in one app, so
   picking a model and trying it are the same visit.
 
 ## Operating Context
@@ -40,14 +40,15 @@ Two things together that a neighbouring catalogue would have to copy as a set:
 - A small Node server (`server.js`, no dependencies) keeps Venice's public model list in memory,
   refreshes it every five minutes, and writes it into the catalogue's HTML. The catalogue needs no
   API key and makes no request of its own on first load.
-- The chat and the benchmark lab call Venice straight from the browser with the visitor's own key,
+- The chat calls Venice straight from the browser with the visitor's own key,
   kept in the browser's storage. The server never sees a key.
 - Browser storage can be blocked (a real failure mode seen in practice): every page must still work
   when nothing can be remembered.
 - Ratings are a hand-curated table maintained by the author, not a guarantee published by the model
   provider.
-- Five surfaces ship together: the model catalogue (index), the chat, the benchmark lab, the API
-  guide, and a page of machine-readable endpoints for agents.
+- Four surfaces ship together under one navigation: the model catalogue (index), the chat (with
+  Fusion, Images and Batch as sections), the API guide, and a page of machine-readable endpoints
+  for agents. The benchmark lab was retired.
 - Deployed on Railway from the repository's `main` branch with `node server.js`; no build step, no
   framework. Served as plain files it degrades to reading Venice from the browser.
 
@@ -80,7 +81,8 @@ Two things together that a neighbouring catalogue would have to copy as a set:
 
 ## Evidence on Hand
 
-- The live catalogue and its curated policy ratings; the benchmark page; the API guide.
+- The live catalogue and its curated policy ratings; the API guide.
+- Parameter counts, where the model name, Venice's description or the maker's model card states them.
 - Prices, as reported by the Venice API and its pricing page.
 - Absent, and not to be invented: estimated latency or speed figures, user counts, uptime claims,
   benchmarks the app has not run, or any promise about what a model will produce.

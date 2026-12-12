@@ -25,21 +25,24 @@
 
 <main>
   <h1 class="vh">Venice AI models and prices</h1>
-  <div class="tools">
+  <div class="tools" id="tools">
     <div class="tools-in">
-      <div class="search">
-        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-        <input class="field" id="q" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Search name, ID or vendor" aria-label="Search models">
-        <button class="icon-btn" id="qClear" type="button" data-act="qclear" aria-label="Clear search" hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
-      </div>
-      <div class="bar">
-        <button class="btn" type="button" data-act="filters" aria-haspopup="dialog"><svg class="ico sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Filters<span class="count" id="filterCount" hidden></span></button>
-        <select class="field" id="sort" aria-label="Sort"></select>
-        <button class="btn ghost" id="clearBtn" type="button" data-act="clear" hidden>Clear</button>
-        <span class="count-line"><b id="count"></b><span id="fresh"></span></span>
+      <div class="row1">
+        <div class="search">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input class="field" id="q" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Search models" aria-label="Search models by name, ID, vendor or size">
+          <button class="icon-btn" id="qClear" type="button" data-act="qclear" aria-label="Clear search" hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+        </div>
+        <button class="tbtn" id="sortBtn" type="button" data-act="sort" aria-haspopup="dialog" aria-label="Sort"><svg class="ico sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"/></svg><span id="sortLabel">Newest</span></button>
+        <button class="tbtn" id="filterBtn" type="button" data-act="filters" aria-haspopup="dialog" aria-label="Filters"><svg class="ico sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span class="tlabel">Filter</span><span class="count" id="filterCount" hidden></span></button>
       </div>
       <div class="types" id="types" role="tablist" aria-label="Model type"></div>
     </div>
+  </div>
+
+  <div class="list-head" id="listHead">
+    <span class="count-line"><b id="count"></b><span id="fresh"></span></span>
+    <div class="active" id="activeChips"></div>
   </div>
 
   <div class="list" id="list" aria-live="polite"></div>
@@ -62,6 +65,14 @@
     <button class="icon-btn sheet-close" type="button" data-act="close" aria-label="Close"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
   </div>
   <div class="sheet-body" id="dBody"></div>
+</aside>
+
+<aside class="sheet pop" id="sort" role="dialog" aria-modal="true" aria-labelledby="sTitle" aria-hidden="true">
+  <div class="sheet-head">
+    <div class="sheet-title"><h2 id="sTitle">Sort by</h2></div>
+    <button class="icon-btn sheet-close" type="button" data-act="close" aria-label="Close"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  </div>
+  <div class="sheet-body" id="sortBody"></div>
 </aside>
 
 <aside class="sheet" id="filters" role="dialog" aria-modal="true" aria-labelledby="fTitle" aria-hidden="true">

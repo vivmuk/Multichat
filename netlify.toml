@@ -20,6 +20,11 @@
   status = 301
 
 [[redirects]]
+  from = "/benchmark.html"
+  to = "/chat.html"
+  status = 301
+
+[[redirects]]
   from = "/chat"
   to = "/chat.html"
   status = 200

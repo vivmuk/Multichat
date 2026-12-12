@@ -1,4 +1,4 @@
-/* skin.css — puts the chat and the benchmark lab on the shared design system.
+/* skin.css — puts the chat page on the shared design system.
  *
  * Both pages were written against their own token names. Rather than restate
  * their rules, this file points those names at the shared tokens in base.css,
@@ -63,14 +63,24 @@ code, pre, kbd, samp { font-family: var(--mono); }
 /* iOS zooms any field under 16px; nothing here is allowed to trigger that. */
 @media (max-width: 860px) { input, select, textarea { font-size: 16px !important; } }
 
-/* ---- benchmark: page title under the shared top bar ------------------------- */
-.bench-head { max-width: 1280px; margin: 0 auto; padding: 18px 16px 6px; }
-.bench-head h1 { font-size: clamp(22px, 5vw, 28px); line-height: 1.15; letter-spacing: -.02em; }
-.bench-head p { color: var(--text-2); font-size: 14.5px; margin-top: 2px; }
-
-/* ---- chat: room for the phone tab bar, and an app bar that fits ---------------- */
+/* ---- chat: under the shared top bar, above the phone tab bar --------------------
+   The page's own bar is now a slim tool row (models panel, history, spend, menu);
+   the sections live in the shared top bar like on every other page. */
+body.v-lite { height: 100dvh; padding-bottom: 0 !important; }
+body.v-lite .app-container { height: calc(100dvh - var(--top-h)) !important; }
+body.v-lite .header { min-height: 48px; }
+/* Fusion, Images and Batch are sections, not pop-ups: they fill the page under the top bar. */
+body.v-lite .fusion-overlay, body.v-lite #imgModal, body.v-lite #batchModal { top: var(--top-h) !important; bottom: 0; }
+body.v-lite #imgModal, body.v-lite #batchModal { padding: 0 !important; background: var(--bg); -webkit-backdrop-filter: none; backdrop-filter: none; align-items: stretch; justify-content: center; }
+body.v-lite .img-content, body.v-lite .batch-content { max-width: 1240px; max-height: none !important; height: 100%; border-radius: 0 !important; box-shadow: none; }
+body.v-lite .img-header, body.v-lite .batch-header { background: var(--surface); color: var(--text); padding: 12px 18px; }
+body.v-lite .img-header .hp-close, body.v-lite .batch-header .hp-close { display: none; }
+body.v-lite #historyPanel { top: var(--top-h); }
+@media (max-width: 859px) {
+  body.v-lite .app-container { height: calc(100dvh - var(--top-h) - var(--tab-h) - var(--safe-b)) !important; }
+  body.v-lite .fusion-overlay, body.v-lite #imgModal, body.v-lite #batchModal, body.v-lite #historyPanel { bottom: calc(var(--tab-h) + var(--safe-b)) !important; }
+}
 @media (max-width: 768px) {
-  body.v-lite .app-container { height: calc(100dvh - var(--tab-h) - var(--safe-b)); }
   body.v-lite .header { gap: 8px; }
   body.v-lite .header > div:last-child { max-width: none; overflow: visible; }
   body.v-lite .more-btn-label { display: none; }
@@ -86,8 +96,16 @@ code, pre, kbd, samp { font-family: var(--mono); }
   body.v-lite #toast-container { bottom: calc(var(--tab-h) + var(--safe-b) + 12px) !important; right: 12px !important; left: 12px; }
 }
 
-/* thumb-sized controls on the benchmark page */
-@media (max-width: 859px) {
-  .suite-tab { min-height: 44px; }
-  .preset-chip, .mini-btn { min-height: 40px; }
+body.v-lite .fusion-close-btn { display: none !important; }
+body.v-lite .img-header h3, body.v-lite .batch-header h3 { font-family: var(--sans); font-size: 17px; letter-spacing: -.01em; }
+body.v-lite .img-header h3 .material-icons, body.v-lite .batch-header h3 .material-icons { color: var(--text); font-size: 20px; }
+body.v-lite #historyBtn { display: inline-grid !important; place-items: center; }
+body.v-lite .batch-model-row select { min-width: 0; }
+@media (max-width: 768px) {
+  body.v-lite .img-body { flex-direction: column; overflow-y: auto; }
+  body.v-lite .img-controls { width: 100%; flex-shrink: 0; overflow: visible; border-right: 0; border-bottom: 1px solid var(--line); padding: 16px; }
+  body.v-lite .img-preview { min-height: 320px; flex: none; }
 }
+/* The hidden "Copied" toast sat over the phone tab bar and swallowed taps. */
+.copy-feedback { pointer-events: none; }
+@media (max-width: 859px) { body.v-lite .copy-feedback { bottom: calc(var(--tab-h) + var(--safe-b) + 14px); } }

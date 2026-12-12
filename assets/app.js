@@ -35,7 +35,9 @@
   var ICONS = {
     models: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
     chat: '<path d="M21 12a8 8 0 0 1-8 8H7l-4 3v-6.5A8 8 0 0 1 3 12a8 8 0 0 1 8-8h2a8 8 0 0 1 8 8Z"/>',
-    bench: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+    fusion: '<circle cx="5" cy="6" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="19" cy="12" r="2.5"/><path d="M7 6c5 0 5 6 9.5 6M7 18c5 0 5-6 9.5-6"/>',
+    image: '<rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5L5 20"/>',
+    batch: '<rect x="4" y="3" width="16" height="5" rx="1.5"/><rect x="4" y="10" width="16" height="5" rx="1.5"/><path d="M4 19.5h16"/>',
     api: '<path d="m8 8-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/>',
     agent: '<rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 8V4M9 13v2M15 13v2M2 13v2M22 13v2"/><circle cx="12" cy="3.5" r="1"/>',
     copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>',
@@ -61,26 +63,52 @@
   }
 
   // ---- chrome ---------------------------------------------------------------
+  // One set of sections for the whole site, in the same order on every page.
+  // Fusion, Images and Batch live inside the chat page and open by fragment.
   var NAV = [
-    { href: './', file: 'index.html', label: 'Models', icon: 'models' },
-    { href: 'chat.html', file: 'chat.html', label: 'Chat', icon: 'chat' },
-    { href: 'benchmark.html', file: 'benchmark.html', label: 'Benchmark', short: 'Bench', icon: 'bench' },
-    { href: 'api-guide.html', file: 'api-guide.html', label: 'API guide', short: 'API', icon: 'api' },
-    { href: 'agents.html', file: 'agents.html', label: 'For agents', short: 'Agents', icon: 'agent' },
+    { key: 'models', href: './', file: 'index.html', label: 'Models', icon: 'models' },
+    { key: 'chat', href: 'chat.html', file: 'chat.html', label: 'Chat', icon: 'chat' },
+    { key: 'fusion', href: 'chat.html#fusion', file: 'chat.html', label: 'Fusion', icon: 'fusion' },
+    { key: 'image', href: 'chat.html#image', file: 'chat.html', label: 'Images', icon: 'image' },
+    { key: 'batch', href: 'chat.html#batch', file: 'chat.html', label: 'Batch', icon: 'batch' },
+    { key: 'api', href: 'api-guide.html', file: 'api-guide.html', label: 'API guide', short: 'API', icon: 'api' },
+    { key: 'agents', href: 'agents.html', file: 'agents.html', label: 'For agents', short: 'Agents', icon: 'agent', desk: true },
   ];
   var LOGO = '<svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="116" fill="#121117"/><path d="M148 150 256 372" stroke="#CBFB45" stroke-width="70" stroke-linecap="round" fill="none"/><path d="M364 150 256 372" stroke="#F4F2EC" stroke-width="70" stroke-linecap="round" fill="none"/><circle cx="256" cy="150" r="36" fill="#FF6A45"/></svg>';
 
   function currentFile() {
     var f = location.pathname.replace(/\/+$/, '').split('/').pop() || 'index.html';
-    var alias = { '': 'index.html', models: 'index.html', chat: 'chat.html', fusion: 'chat.html', benchmark: 'benchmark.html', 'api-guide': 'api-guide.html', agents: 'agents.html' };
+    var alias = { '': 'index.html', models: 'index.html', chat: 'chat.html', fusion: 'chat.html', 'api-guide': 'api-guide.html', agents: 'agents.html' };
     return alias[f] || (/\.html$/.test(f) ? f : 'index.html');
+  }
+  function currentKey() {
+    var here = currentFile();
+    if (here === 'chat.html') {
+      var h = (location.hash || '').replace(/^#/, '');
+      if (h === 'fusion' || h === 'image' || h === 'batch') return h;
+      if (/\/fusion\/?$/.test(location.pathname)) return 'fusion';
+      return 'chat';
+    }
+    for (var i = 0; i < NAV.length; i++) if (NAV[i].file === here) return NAV[i].key;
+    return '';
+  }
+  // Highlight a section. Pages that switch views in place (the chat page) call
+  // this with the view they just opened.
+  var navKey = '';
+  function markNav(key) {
+    navKey = key || currentKey();
+    var els = doc.querySelectorAll('.v-nav a, .v-tabbar a');
+    for (var i = 0; i < els.length; i++) {
+      if (els[i].getAttribute('data-nav') === navKey) els[i].setAttribute('aria-current', 'page');
+      else els[i].removeAttribute('aria-current');
+    }
   }
 
   function shell() {
-    var here = currentFile();
+    var key = currentKey();
     var links = function (short) {
-      return NAV.map(function (n) {
-        return '<a href="' + n.href + '"' + (n.file === here ? ' aria-current="page"' : '') + '>' + icon(n.icon) + '<span>' + (short && n.short ? n.short : n.label) + '</span></a>';
+      return NAV.filter(function (n) { return !(short && n.desk); }).map(function (n) {
+        return '<a href="' + n.href + '" data-nav="' + n.key + '"' + (n.key === key ? ' aria-current="page"' : '') + '>' + icon(n.icon) + '<span>' + (short && n.short ? n.short : n.label) + '</span></a>';
       }).join('');
     };
     var html =
@@ -93,9 +121,9 @@
       '</header>' +
       '<nav class="v-tabbar" aria-label="Sections">' + links(true) + '</nav>' +
       '<div class="v-toast" id="vToast" role="status" aria-live="polite"></div>';
-    // Pages with their own app bar (chat, benchmark) ask for the tab bar only.
+    // Every page gets the same top bar and phone tab bar. data-shell="tabbar"
+    // keeps the old page-level styling hooks (body.v-lite) for the chat page.
     var lite = root.getAttribute('data-shell') === 'tabbar';
-    if (lite) html = html.slice(html.indexOf('<nav class="v-tabbar"'));
     var here2 = doc.currentScript;
     if (here2 && here2.parentNode === doc.body) here2.insertAdjacentHTML('beforebegin', html);
     else doc.body.insertAdjacentHTML('afterbegin', html);
@@ -103,6 +131,18 @@
     var tb = doc.getElementById('themeBtn');
     if (tb) tb.addEventListener('click', function () { toggleTheme(); tb.innerHTML = icon(isDark() ? 'sun' : 'moon'); });
     syncThemeColor();
+    // A section on the page already open switches in place instead of reloading it.
+    doc.addEventListener('click', function (e) {
+      var a = e.target.closest && e.target.closest('.v-nav a, .v-tabbar a');
+      if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+      var n = NAV.filter(function (x) { return x.key === a.getAttribute('data-nav'); })[0];
+      if (!n || n.file !== currentFile() || typeof window.VApp.navHandler !== 'function') return;
+      e.preventDefault();
+      window.VApp.navHandler(n.key);
+      markNav(n.key);
+    });
+    window.addEventListener('hashchange', function () { markNav(); });
+    window.addEventListener('popstate', function () { markNav(); });
   }
 
   // ---- toast ------------------------------------------------------------------
@@ -203,7 +243,7 @@
 
   window.VApp = {
     icon: icon, toast: toast, copy: copy, esc: esc, store: store, isDark: isDark, toggleTheme: toggleTheme,
-    openLayer: openLayer, closeLayer: closeLayer, hasLayer: hasLayer, watchLayer: watchLayer, shell: shell,
+    openLayer: openLayer, closeLayer: closeLayer, hasLayer: hasLayer, watchLayer: watchLayer, shell: shell, markNav: markNav, navHandler: null,
   };
   if (!root.hasAttribute('data-no-shell')) shell();
 })();

@@ -2262,7 +2262,7 @@
     .img-header h3{margin:0;font-family:'Space Grotesk';font-size:18px;display:flex;align-items:center;gap:8px;}
     .img-header h3 .material-icons{color:var(--accent);}
     .img-body{display:flex;flex:1;overflow:hidden;min-height:0;}
-    .img-controls{width:300px;flex-shrink:0;padding:20px;overflow-y:auto;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:14px;}
+    .img-controls{width:340px;flex-shrink:0;padding:20px;overflow-y:auto;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:14px;}
     .img-preview{flex:1;padding:20px;display:flex;align-items:center;justify-content:center;background:var(--surface-2);overflow:auto;flex-direction:column;gap:16px;}
     .img-preview-placeholder{text-align:center;color:var(--text-3);}
     .img-preview-placeholder .material-icons{font-size:64px;margin-bottom:12px;display:block;}
@@ -2280,6 +2280,26 @@
     .img-generate-btn:hover{transform:translateY(-1px);box-shadow:0 4px 16px rgba(14,116,144,0.4);}
     .img-generate-btn:disabled{opacity:0.6;transform:none;cursor:wait;}
     .img-result-meta{font-size:12px;color:var(--text-3);text-align:center;}
+    .img-model-note{font-size:12px;color:var(--text-3);line-height:1.4;}
+    .img-chips{display:flex;flex-wrap:wrap;gap:6px;}
+    .img-chip{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 11px;border:1px solid var(--line-strong);border-radius:17px;background:var(--surface);color:var(--text-2);font:600 13px var(--sans);cursor:pointer;}
+    .img-chip small{font-weight:500;color:var(--text-3);font-family:var(--mono);font-size:11.5px;}
+    .img-chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent);}
+    .img-chip[aria-pressed="true"] small{color:inherit;opacity:.75;}
+    .img-ratio{display:inline-block;border:1.5px solid currentColor;border-radius:2px;opacity:.75;}
+    .img-wh{display:flex;gap:8px;align-items:center;}
+    .img-wh input{width:100%;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;font:13px var(--mono);background:var(--surface);color:var(--text);}
+    .img-toggle{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:40px;font-size:13.5px;font-weight:600;color:var(--text);cursor:pointer;}
+    .img-toggle small{display:block;font-weight:500;font-size:11.5px;color:var(--text-3);}
+    .img-toggle input{width:20px;height:20px;accent-color:var(--text);flex:none;}
+    #imgDyn{display:flex;flex-direction:column;gap:14px;}
+    .img-sub{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--text-3);border-top:1px solid var(--line);padding-top:12px;margin-bottom:-8px;}
+    .img-reset{border:0;background:none;color:var(--text-3);font-size:11px;text-decoration:underline;cursor:pointer;padding:0;margin-left:6px;text-transform:none;letter-spacing:0;}
+    .img-cost{font-size:13px;color:var(--text-2);display:flex;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding-top:12px;}
+    .img-cost b{font-family:var(--mono);color:var(--text);}
+    .img-results{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));width:100%;}
+    .img-results figure{margin:0;display:flex;flex-direction:column;gap:8px;align-items:center;}
+    .img-results img{max-height:calc(100vh - 260px);}
     .img-download-btn{background:var(--ok);color:var(--on-accent);border:none;padding:8px 16px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px;}
 
     /* ===== DOWNLOAD DROPDOWN ===== */
@@ -3419,36 +3439,12 @@
             <span class="material-icons">menu</span>
             Menu
           </button>
-          <img src="assets/logo-96.png" alt="V's MultiGen AI Chat" class="app-logo" width="32" height="32"
-               onerror="this.style.display='none';this.nextElementSibling.style.display='inline-flex';">
-          <span class="brand-fallback" style="display:none;align-items:center;gap:8px;">
-            <span class="material-icons" style="color:var(--orange);">smart_toy</span>
-            <h1>V's MultiGen AI Chat</h1>
-          </span>
         </div>
-        <!-- Segmented primary nav — every destination the old button row had -->
-        <nav class="appnav" aria-label="Primary">
-          <a class="appnav-item appnav-home" href="index.html" title="Model catalog — browse every Venice model by type">
-            <span class="material-icons">view_list</span><span>Models</span>
-          </a>
-          <button class="appnav-item active" id="navChat" title="Multi-model chat">
-            <span class="material-icons">forum</span><span>Chat</span>
-          </button>
-          <button class="appnav-item" id="fusionBtn" title="Fusion — Multi-model orchestration into one answer">
-            <span class="material-icons">merge_type</span><span>Fusion</span>
-          </button>
-          <button class="appnav-item" id="imgPlayBtn" title="Image Generation Playground">
-            <span class="material-icons">image</span><span>Images</span>
-          </button>
-          <button class="appnav-item" id="batchBtn" title="Batch Prompt Runner">
-            <span class="material-icons">batch_prediction</span><span>Batch</span>
-          </button>
-          <button class="appnav-item" id="historyBtn" title="Prompt History &amp; Library">
-            <span class="material-icons">history</span><span>History</span>
-          </button>
-        </nav>
 
         <div class="header-right">
+          <button class="icon-btn" id="historyBtn" type="button" title="Prompt history and library" aria-label="Prompt history">
+            <span class="material-icons">history</span>
+          </button>
           <div id="sessionTracker" title="Session spend tracker">
             <span class="material-icons">account_balance_wallet</span>
             <strong id="sessionCost">$0.0000</strong>
@@ -3671,9 +3667,6 @@
     <div class="more-item" id="dashboardButton" role="menuitem" title="Browse all Venice models — specs, pricing, capabilities">
       <span class="material-icons">view_list</span> Models
     </div>
-    <a class="more-item" href="benchmark.html" role="menuitem" title="Benchmark Lab — pit new vs. old models across design, reasoning, images and video">
-      <span class="material-icons">speed</span> Benchmark Lab
-    </a>
     <a class="more-item" href="api-guide.html" role="menuitem" title="Venice API Guide">
       <span class="material-icons">menu_book</span> API Guide
     </a>
@@ -3690,28 +3683,6 @@
     </div>
     <div class="more-item" onclick="openCmdPalette()" role="menuitem">
       <span class="material-icons">bolt</span> Command Palette <small>Ctrl K</small>
-    </div>
-    <!-- Mobile only: the segmented nav is hidden below 900px, so every
-         primary destination has to be reachable from here. These delegate
-         to the real nav buttons so there is one set of handlers. -->
-    <div class="more-nav-group">
-      <div class="more-sep"></div>
-      <div class="more-menu-label">Go to</div>
-      <div class="more-item" role="menuitem" onclick="document.getElementById('navChat').click()">
-        <span class="material-icons">forum</span> Chat
-      </div>
-      <div class="more-item" role="menuitem" onclick="document.getElementById('fusionBtn').click()">
-        <span class="material-icons">merge_type</span> Fusion
-      </div>
-      <div class="more-item" role="menuitem" onclick="document.getElementById('imgPlayBtn').click()">
-        <span class="material-icons">image</span> Images
-      </div>
-      <div class="more-item" role="menuitem" onclick="document.getElementById('batchBtn').click()">
-        <span class="material-icons">batch_prediction</span> Batch
-      </div>
-      <div class="more-item" role="menuitem" onclick="document.getElementById('historyBtn').click()">
-        <span class="material-icons">history</span> History
-      </div>
     </div>
   </div>
 
@@ -3795,67 +3766,24 @@
   <div id="imgModal">
     <div class="img-content">
       <div class="img-header">
-        <h3><span class="material-icons">image</span> Image Generation Playground</h3>
+        <h3><span class="material-icons">image</span> Images</h3>
         <button class="hp-close" onclick="closeImgPlayground()"><span class="material-icons">close</span></button>
       </div>
       <div class="img-body">
         <div class="img-controls">
           <div class="img-ctrl-group">
             <div class="img-ctrl-label">Model</div>
-            <select id="imgModel"><option value="z-image-turbo">z-image-turbo</option></select>
+            <select id="imgModel" onchange="renderImgControls()"><option value="z-image-turbo">z-image-turbo</option></select>
+            <div class="img-model-note" id="imgModelNote"></div>
           </div>
           <div class="img-ctrl-group">
-            <div class="img-ctrl-label">Prompt</div>
-            <textarea id="imgPrompt" placeholder="A photorealistic portrait of a futuristic city at sunset…"></textarea>
+            <div class="img-ctrl-label">Prompt <span id="imgPromptCount"></span></div>
+            <textarea id="imgPrompt" placeholder="A photorealistic portrait of a futuristic city at sunset…" oninput="imgUpdateCount()"></textarea>
           </div>
-          <div class="img-ctrl-group">
-            <div class="img-ctrl-label">Negative Prompt <span>(optional)</span></div>
-            <input type="text" id="imgNegPrompt" placeholder="blurry, low quality, watermark…" />
-          </div>
-          <div class="img-ctrl-group">
-            <div class="img-ctrl-label">Style</div>
-            <select id="imgStyle">
-              <option value="">None</option>
-              <option value="3d-model">3D Model</option>
-              <option value="analog-film">Analog Film</option>
-              <option value="anime">Anime</option>
-              <option value="cinematic">Cinematic</option>
-              <option value="comic-book">Comic Book</option>
-              <option value="digital-art">Digital Art</option>
-              <option value="enhance">Enhance</option>
-              <option value="fantasy-art">Fantasy Art</option>
-              <option value="isometric">Isometric</option>
-              <option value="line-art">Line Art</option>
-              <option value="neon-punk">Neon Punk</option>
-              <option value="origami">Origami</option>
-              <option value="photographic">Photographic</option>
-              <option value="pixel-art">Pixel Art</option>
-              <option value="tile-texture">Tile Texture</option>
-            </select>
-          </div>
-          <div class="img-ctrl-group">
-            <div class="img-ctrl-label">Steps <span id="imgStepsVal">20</span></div>
-            <div class="img-slider-row">
-              <input type="range" id="imgSteps" min="10" max="50" value="20" oninput="document.getElementById('imgStepsVal').textContent=this.value" />
-              <span class="img-slider-val" id="imgStepsDisp">20</span>
-            </div>
-          </div>
-          <div class="img-ctrl-group">
-            <div class="img-ctrl-label">CFG Scale <span id="imgCfgVal">7</span></div>
-            <div class="img-slider-row">
-              <input type="range" id="imgCfg" min="1" max="20" value="7" step="0.5" oninput="document.getElementById('imgCfgVal').textContent=this.value" />
-              <span class="img-slider-val" id="imgCfgDisp">7</span>
-            </div>
-          </div>
-          <div class="img-ctrl-group">
-            <div class="img-ctrl-label">Size</div>
-            <select id="imgSize">
-              <option value="1024x1024">1024 × 1024 (Square)</option>
-              <option value="1344x768">1344 × 768 (Wide)</option>
-              <option value="768x1344">768 × 1344 (Portrait)</option>
-              <option value="1920x1088">1920 × 1088 (Cinematic)</option>
-            </select>
-          </div>
+          <!-- Everything below is drawn from the chosen model's own constraints
+               (GET /models): a control appears only if the model accepts it. -->
+          <div id="imgDyn"></div>
+          <div class="img-cost" id="imgCost"></div>
           <button class="img-generate-btn" id="imgGenBtn" onclick="generateImage()">
             <span class="material-icons">auto_awesome</span> Generate
           </button>
@@ -4039,25 +3967,25 @@
                 <div class="fusion-search-results" id="fusionModelSearchResults"></div>
               </div>
               <div class="fusion-presets">
-                <button class="fusion-preset-btn frontier" onclick="applyFusionPreset('frontier')" title="Best of Claude, GPT and GLM 5.2">
+                <button class="fusion-preset-btn frontier" onclick="applyFusionPreset('frontier')" title="Claude Opus 5.5, GPT-6.3 Astra and Gemini 4 Carbon, judged by Claude Fable 5.2">
                   <span class="preset-art" aria-hidden="true"></span>
                   <span class="preset-copy">
                     <span class="preset-name">Frontier</span>
-                    <span class="preset-sub">Claude - GPT - GLM 5.2</span>
+                    <span class="preset-sub">Opus 5.5 · GPT-6.3 · Gemini 4</span>
                   </span>
                 </button>
-                <button class="fusion-preset-btn dragon" onclick="applyFusionPreset('dragon')" title="DeepSeek, MiniMax and Kimi">
+                <button class="fusion-preset-btn dragon" onclick="applyFusionPreset('dragon')" title="DeepSeek V4 Pro, MiniMax M4 and Kimi K3.1 Pro, judged by GLM 5.3">
                   <span class="preset-art" aria-hidden="true"></span>
                   <span class="preset-copy">
                     <span class="preset-name">Dragon</span>
-                    <span class="preset-sub">DeepSeek - MiniMax - Kimi</span>
+                    <span class="preset-sub">DeepSeek V4 · MiniMax M4 · Kimi K3.1</span>
                   </span>
                 </button>
-                <button class="fusion-preset-btn spark" onclick="applyFusionPreset('spark')" title="Fast, cheap and good">
+                <button class="fusion-preset-btn spark" onclick="applyFusionPreset('spark')" title="Fast and cheap: Qwen 4 35B, Claude Haiku 5.5 and GPT-6 Luna, judged by DeepSeek V4.1 Flash">
                   <span class="preset-art" aria-hidden="true"></span>
                   <span class="preset-copy">
                     <span class="preset-name">Spark</span>
-                    <span class="preset-sub">Gemma - Trinity - Grok MA</span>
+                    <span class="preset-sub">Qwen 4 · Haiku 5.5 · GPT-6 Luna</span>
                   </span>
                 </button>
               </div>
@@ -6373,30 +6301,35 @@ Return JSON:
     //  FUSION — Multi-model orchestration
     // ═══════════════════════════════════════════════════════════════
 
+    // Each preset names the newest model of its line first, then older ones as
+    // fallbacks, so a preset still fills if Venice retires a version.
     const FUSION_PRESETS = {
+      // The strongest closed model from each of the three big labs, judged by Claude's top tier.
       frontier: {
         panelPatterns: [
-          ['^claude-opus-5$','claude-opus-5','claude-opus-4-8','claude-opus-4-6','claude-opus','claude'],
-          ['^openai-gpt-6-astra$','openai-gpt-6-astra','openai-gpt-56-sol','openai-gpt-55','gpt-6','gpt-5.5','gpt-55','openai.*gpt','gpt'],
-          ['^z-ai-glm-5-3$','z-ai-glm-5-3','zai-org-glm-5-2','glm-5-3','glm-5-2','glm-5','zai-org-glm','glm']
+          ['^claude-opus-5-5$','^claude-opus-5$','claude-opus-4-8','claude-opus','claude'],
+          ['^openai-gpt-63-astra$','^openai-gpt-62-astra$','^openai-gpt-6-astra$','openai-gpt-6','openai-gpt-5','gpt'],
+          ['^gemini-4-carbon$','^gemini-4-argon$','^gemini-4-neon$','gemini-4','gemini-3-1-pro','gemini']
         ],
-        judgePatterns: ['^claude-opus-5$','claude-opus-5','claude-opus-4-8','claude-opus-4-6','claude-opus','claude']
+        judgePatterns: ['^claude-fable-5-2$','^claude-fable-5-1$','claude-fable','^claude-opus-5-5$','claude-opus','claude']
       },
+      // The newest open-weight flagships from China's leading labs.
       dragon: {
         panelPatterns: [
-          ['^deepseek-v4-pro$','deepseek-v4-pro','deepseek-v4-1','deepseek-v4','deepseek'],
-          ['^minimax-m27$','minimax-m27','minimax-m3-preview','minimax-m3','minimax'],
-          ['^kimi-k3$','kimi-k3','kimi-k2-6','kimi-k2','kimi']
+          ['^deepseek-v4-pro-0813$','^deepseek-v4-pro$','deepseek-v4-1-flash-1017$','deepseek-v4','deepseek'],
+          ['^minimax-m4$','^minimax-m3-preview$','minimax-m3','minimax'],
+          ['^kimi-k3-1-pro$','^kimi-k3$','kimi-k3','kimi-k2-6','kimi']
         ],
-        judgePatterns: ['^z-ai-glm-5-3$','z-ai-glm-5-3','zai-org-glm-5-1','glm-5-3','glm-5-1','zai','glm']
+        judgePatterns: ['^z-ai-glm-5-3$','^zai-org-glm-5-2$','glm-5','glm']
       },
+      // Small, fast and cheap: the newest efficient model from three labs, judged by a cheap flagship.
       spark: {
         panelPatterns: [
-          ['^google-gemma-4-31b-it$','google-gemma-4-31b-it','gemma-4-31b','gemma'],
-          ['^arcee-trinity-large-thinking$','arcee-trinity-large-thinking','trinity-large-thinking','arcee-trinity','arcee'],
-          ['^grok-4-6$','grok-4-6','grok-4-20-multi-agent','grok-4-20','grok-4-3','grok']
+          ['^qwen-4-35b-a3b$','^qwen3-6-35b-a3b$','qwen3-5-35b-a3b','qwen.*a3b','qwen'],
+          ['^claude-haiku-5-5$','claude-haiku','claude'],
+          ['^openai-gpt-6-luna$','^openai-gpt-56-luna$','luna','gpt-54-mini','gpt']
         ],
-        judgePatterns: ['^grok-4-6$','grok-4-6','grok-4-3','grok-4','grok']
+        judgePatterns: ['^deepseek-v4-1-flash-1017$','^deepseek-v4-1-flash$','deepseek-v4-flash','deepseek']
       }
     };
 
@@ -6629,6 +6562,8 @@ Return JSON:
       if (view === 'fusion' && location.pathname.replace(/\/+$/, '').endsWith('/fusion')) return;
       if (currentRouteView() === view) return;
       history.pushState({ view }, '', '#' + view);
+      applyRoute();   // one view at a time: opening one closes the others
+      if (window.VApp && VApp.markNav) VApp.markNav(['fusion', 'image', 'batch'].includes(view) ? view : 'chat');
     }
     function clearRoute(view) {
       if (_applyingRoute) return;
@@ -6637,6 +6572,7 @@ Return JSON:
       // entry per screen and the next Back press does what it looks like.
       if (history.state && history.state.view === view) { history.back(); return; }
       history.replaceState({ view: '' }, '', location.pathname + location.search);
+      if (window.VApp && VApp.markNav) VApp.markNav('chat');
     }
     function applyRoute() {
       _applyingRoute = true;
@@ -6648,9 +6584,21 @@ Return JSON:
           else if (r.isOpen()) { r.close(); }
         }
       } finally { _applyingRoute = false; }
+      if (window.VApp && VApp.markNav) VApp.markNav(['fusion', 'image', 'batch'].includes(currentRouteView()) ? currentRouteView() : 'chat');
     }
     window.addEventListener('popstate', applyRoute);
+    window.addEventListener('hashchange', applyRoute);
     window.applyRoute = applyRoute;
+    // The shared top bar and tab bar (assets/app.js) switch views in place on
+    // this page: one history entry per switch, so Back walks back through them.
+    if (window.VApp) {
+      VApp.navHandler = function (key) {
+        const view = key === 'chat' ? '' : key;
+        if (currentRouteView() === view) return;
+        try { history.pushState({ view }, '', view ? '#' + view : location.pathname + location.search); } catch (e) {}
+        applyRoute();
+      };
+    }
 
     // ── IMPROVE PROMPT (Gemma 31B) ──────────────────────────
     const GEMMA_IMPROVE_MODEL = 'google-gemma-4-31b-it';
@@ -8431,7 +8379,6 @@ function rpCopyAnswer(btn){
       { icon: 'image',           label: 'Open Image Playground',    hint: '',    action: () => openImgPlayground() },
       { icon: 'refresh',         label: 'Refresh Models',           hint: '',    action: () => $('refreshModelsButton')?.click() },
       { icon: 'view_list',       label: 'Browse Models',            hint: '',    action: () => { window.location.href = 'index.html'; } },
-      { icon: 'speed',           label: 'Open Benchmark Lab',        hint: '',    action: () => { window.location.href = 'benchmark.html'; } },
       { icon: 'menu_book',       label: 'Open API Guide',           hint: '',    action: () => { window.open('api-guide.html'); } },
       { icon: 'settings',        label: 'Open Settings',            hint: '',    action: () => $('settingsButton')?.click() },
       { icon: 'download',        label: 'Download Responses',       hint: '',    action: () => $('downloadButton')?.click() },
@@ -8627,7 +8574,7 @@ function rpCopyAnswer(btn){
     window.closeHistory = closeHistory;
 
     function escHtml(s) {
-      return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+      return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
     }
 
     // API Inspector removed — recordInspector kept as no-op for compatibility
@@ -8749,16 +8696,20 @@ function rpCopyAnswer(btn){
         try {
           const apiKey = window.getApiKey ? window.getApiKey() : (localStorage.getItem('venice_user_api_key') || '');
           const resp = await fetch('https://api.venice.ai/api/v1/models?type=image&_=' + Date.now(), {
-            headers: { 'Authorization': `Bearer ${apiKey}` },
+            headers: apiKey ? { 'Authorization': `Bearer ${apiKey}` } : {},
             cache: 'no-store'
           });
           const data = await resp.json();
-          const imgModels = (data.data || []).filter(x => x.id && x.model_spec?.offline !== true);
+          const imgModels = (data.data || []).filter(x => x.id && x.model_spec?.offline !== true)
+            .sort((a, b) => (b.created || 0) - (a.created || 0));
+          window._imgModels = {};
+          imgModels.forEach(x => { window._imgModels[x.id] = x; });
           sel.innerHTML = '';
           imgModels.forEach(x => {
             const o = document.createElement('option');
             o.value = x.id;
-            o.textContent = x.model_spec?.name ? `${x.model_spec.name} (${x.id})` : x.id;
+            const price = imgBasePrice(x);
+            o.textContent = (x.model_spec?.name || x.id) + (price !== null ? ' · from $' + imgFmt(price) : '');
             sel.appendChild(o);
           });
           if (!imgModels.length) {
@@ -8774,68 +8725,247 @@ function rpCopyAnswer(btn){
             sel.appendChild(o);
           }
         }
+        if (!imgStyles) fetch('https://api.venice.ai/api/v1/image/styles').then(r => r.ok ? r.json() : null)
+          .then(d => { if (d && Array.isArray(d.data) && d.data.length) { imgStyles = d.data; renderImgControls(); } }).catch(() => {});
+        renderImgControls();
       }
     }
     function closeImgPlayground() { $('imgModal')?.classList.remove('open'); clearRoute('image'); }
     window.openImgPlayground  = openImgPlayground;
     window.closeImgPlayground = closeImgPlayground;
 
+    // ── Image controls, drawn from the chosen model ─────────
+    // GET /models reports, per image model, what it accepts: a list of aspect
+    // ratios and resolution tiers, or a free width × height snapped to a
+    // divisor; a step range (0 = the model fixes its own); quality levels;
+    // transparency; web search. Only what the model takes is offered, so a
+    // request can't carry a setting the model would ignore or reject.
+    const IMG_STYLES = ['3D Model','Analog Film','Anime','Cinematic','Comic Book','Craft Clay','Digital Art','Enhance','Fantasy Art','Isometric Style','Line Art','Lowpoly','Neon Punk','Origami','Photographic','Pixel Art','Texture'];
+    const imgState = { model: '', ratio: '', res: '', quality: '', w: 1024, h: 1024, steps: 0, cfg: null, variants: 1, format: 'webp', style: '', seed: '', neg: '', transparent: false, web: false, noThink: false, enhance: false, safe: true, watermark: false };
+    let imgStyles = null;
+
+    function imgFmt(v) { return v >= 1 ? v.toFixed(2) : String(Number(v.toPrecision(3))); }
+    function imgSpec(id) { return (window._imgModels || {})[id]?.model_spec || {}; }
+    function imgBasePrice(m) {
+      const p = m?.model_spec?.pricing || {};
+      if (p.generation?.usd !== undefined) return p.generation.usd;
+      const vals = Object.values(p.resolutions || {}).map(v => v.usd).filter(v => typeof v === 'number');
+      return vals.length ? Math.min(...vals) : null;
+    }
+    function imgUnitPrice(spec) {
+      const p = spec.pricing || {};
+      if (imgState.res && imgState.quality && p.quality?.[imgState.res]?.[imgState.quality]) return p.quality[imgState.res][imgState.quality].usd;
+      if (imgState.res && p.resolutions?.[imgState.res]) return p.resolutions[imgState.res].usd;
+      if (p.generation) return p.generation.usd;
+      return null;
+    }
+    function imgSnap(v, div) { div = div || 1; return Math.max(div, Math.min(1280, Math.round(v / div) * div)); }
+    function imgRatioBox(r) {
+      const [a, b] = String(r).split(':').map(Number);
+      if (!a || !b) return '';
+      const k = 16 / Math.max(a, b);
+      return `<span class="img-ratio" style="width:${Math.max(3, Math.round(a * k))}px;height:${Math.max(3, Math.round(b * k))}px"></span>`;
+    }
+    function imgChip(group, value, label, on, extra) {
+      return `<button type="button" class="img-chip" data-img="${group}" data-val="${escHtml(value)}" aria-pressed="${on}">${label}${extra ? ' <small>' + extra + '</small>' : ''}</button>`;
+    }
+    function imgToggle(key, label, hint) {
+      return `<label class="img-toggle"><span>${label}${hint ? '<small>' + hint + '</small>' : ''}</span><input type="checkbox" data-imgt="${key}"${imgState[key] ? ' checked' : ''}></label>`;
+    }
+    window.imgUpdateCount = function () {
+      const lim = imgSpec($('imgModel')?.value).constraints?.promptCharacterLimit || 0;
+      const n = ($('imgPrompt')?.value || '').length;
+      const el = $('imgPromptCount');
+      if (el) { el.textContent = lim ? `${n.toLocaleString()} / ${lim.toLocaleString()}` : ''; el.style.color = lim && n > lim ? 'var(--bad)' : ''; }
+    };
+
+    window.renderImgControls = function () {
+      const id = $('imgModel')?.value || '';
+      const spec = imgSpec(id), c = spec.constraints || {};
+      const fresh = imgState.model !== id;
+      if (fresh) {
+        imgState.model = id;
+        imgState.ratio = c.defaultAspectRatio || (c.aspectRatios || [])[0] || '';
+        imgState.res = c.defaultResolution || (c.resolutions || [])[0] || '';
+        imgState.quality = c.defaultQuality || (c.qualities || [])[0] || '';
+        imgState.steps = c.steps?.default || 0;
+        imgState.cfg = null;
+        imgState.transparent = false; imgState.web = false; imgState.noThink = false;
+        const div = c.widthHeightDivisor || 1;
+        imgState.w = imgSnap(imgState.w, div); imgState.h = imgSnap(imgState.h, div);
+      }
+      const ratios = c.aspectRatios || [], resList = c.resolutions || [], quals = c.qualities || [];
+      const sampler = (c.steps?.max || 0) > 0;     // a Venice-run sampler: steps, CFG, negative prompt, style, seed
+      const div = c.widthHeightDivisor || 1;
+      const p = spec.pricing || {};
+      let h = '';
+
+      if (ratios.length) {
+        h += `<div class="img-ctrl-group"><div class="img-ctrl-label">Aspect ratio</div><div class="img-chips">` +
+          ratios.map(r => imgChip('ratio', r, imgRatioBox(r) + r, imgState.ratio === r)).join('') + `</div></div>`;
+      }
+      if (resList.length) {
+        h += `<div class="img-ctrl-group"><div class="img-ctrl-label">Resolution</div><div class="img-chips">` +
+          resList.map(r => imgChip('res', r, r, imgState.res === r, p.resolutions?.[r] ? '$' + imgFmt(p.resolutions[r].usd) : '')).join('') + `</div></div>`;
+      }
+      if (!ratios.length && !resList.length) {
+        const presets = [[1024, 1024, 'Square'], [1280, 768, 'Wide'], [768, 1280, 'Tall'], [1280, 720, '16:9'], [720, 1280, '9:16'], [1152, 896, '4:3'], [896, 1152, '3:4']]
+          .map(([w, hh, n]) => [imgSnap(w, div), imgSnap(hh, div), n]);
+        h += `<div class="img-ctrl-group"><div class="img-ctrl-label">Size <span>multiples of ${div}, up to 1280</span></div><div class="img-chips">` +
+          presets.map(([w, hh, n]) => imgChip('wh', w + 'x' + hh, imgRatioBox(w + ':' + hh) + n, imgState.w === w && imgState.h === hh, w + '×' + hh)).join('') +
+          `</div><div class="img-wh"><input type="number" id="imgW" min="${div}" max="1280" step="${div}" value="${imgState.w}" aria-label="Width"> × <input type="number" id="imgH" min="${div}" max="1280" step="${div}" value="${imgState.h}" aria-label="Height"></div></div>`;
+      }
+      if (quals.length) {
+        h += `<div class="img-ctrl-group"><div class="img-ctrl-label">Quality</div><div class="img-chips">` +
+          quals.map(q => imgChip('quality', q, q.charAt(0).toUpperCase() + q.slice(1), imgState.quality === q, p.quality?.[imgState.res]?.[q] ? '$' + imgFmt(p.quality[imgState.res][q].usd) : '')).join('') + `</div></div>`;
+      }
+      if (sampler) {
+        const max = c.steps.max, def = c.steps.default || max;
+        if (max > 1) {
+          h += `<div class="img-ctrl-group"><div class="img-ctrl-label">Steps <span>${imgState.steps} of ${max}, default ${def}</span></div>
+            <div class="img-slider-row"><input type="range" id="imgSteps" min="1" max="${max}" value="${imgState.steps || def}"><span class="img-slider-val">${imgState.steps || def}</span></div></div>`;
+        } else {
+          h += `<div class="img-model-note">Runs a fixed ${max} step${max === 1 ? '' : 's'}; this model does not take a step count.</div>`;
+        }
+        h += `<div class="img-ctrl-group"><div class="img-ctrl-label">CFG scale <span>${imgState.cfg === null ? 'model default' : imgState.cfg}</span>${imgState.cfg === null ? '' : '<button type="button" class="img-reset" data-imgreset="cfg">reset</button>'}</div>
+          <div class="img-slider-row"><input type="range" id="imgCfg" min="0.5" max="20" step="0.5" value="${imgState.cfg === null ? 7 : imgState.cfg}"><span class="img-slider-val">${imgState.cfg === null ? '—' : imgState.cfg}</span></div></div>`;
+        h += `<div class="img-ctrl-group"><div class="img-ctrl-label">Negative prompt <span>optional</span></div><input type="text" id="imgNegPrompt" maxlength="${c.promptCharacterLimit || 7500}" placeholder="blurry, low quality, watermark…" value="${escHtml(imgState.neg)}"></div>`;
+        h += `<div class="img-ctrl-group"><div class="img-ctrl-label">Style</div><select id="imgStyle"><option value="">None</option>` +
+          (imgStyles || IMG_STYLES).map(st => `<option${imgState.style === st ? ' selected' : ''}>${escHtml(st)}</option>`).join('') + `</select></div>`;
+        h += `<div class="img-ctrl-group"><div class="img-ctrl-label">Seed <span>blank for random</span></div><input type="text" id="imgSeed" inputmode="numeric" placeholder="Random" value="${escHtml(imgState.seed)}"></div>`;
+      }
+      h += `<div class="img-ctrl-group"><div class="img-ctrl-label">Images per run</div><div class="img-chips">` +
+        [1, 2, 3, 4].map(n => imgChip('variants', n, String(n), imgState.variants === n)).join('') + `</div></div>`;
+      const formats = imgState.transparent ? ['png', 'webp'] : ['webp', 'png', 'jpeg'];
+      if (!formats.includes(imgState.format)) imgState.format = 'png';
+      h += `<div class="img-ctrl-group"><div class="img-ctrl-label">Format</div><div class="img-chips">` +
+        formats.map(f => imgChip('format', f, f.toUpperCase(), imgState.format === f)).join('') + `</div></div>`;
+
+      let extras = '';
+      if (c.supportsTransparentBackground) extras += imgToggle('transparent', 'Transparent background', 'PNG or WebP only');
+      if (spec.supportsWebSearch) extras += imgToggle('web', 'Web search', 'Uses current information; costs extra');
+      if (spec.supportsOptimizePromptThinking) extras += imgToggle('noThink', 'Skip prompt thinking', 'Faster, less planning');
+      extras += imgToggle('enhance', 'Enhance prompt', 'Venice rewrites it first; costs extra');
+      extras += imgToggle('safe', 'Safe mode', 'Blurs adult content');
+      extras += imgToggle('watermark', 'Hide watermark');
+      h += `<div class="img-sub">Options</div><div>${extras}</div>`;
+      $('imgDyn').innerHTML = h;
+
+      // What this model takes, in one line.
+      const bits = [];
+      if (ratios.length) bits.push(ratios.length + ' aspect ratios');
+      if (resList.length) bits.push(resList.join(' / '));
+      if (!ratios.length && !resList.length) bits.push('any size in steps of ' + div);
+      if (quals.length) bits.push(quals.length + ' quality levels');
+      if (sampler) bits.push('steps, CFG, negative prompt, style, seed');
+      else bits.push('the provider sets steps and guidance');
+      if (spec.privacy) bits.push(spec.privacy === 'private' ? 'Venice-hosted' : 'proxied to its provider');
+      $('imgModelNote').textContent = id ? 'Takes ' + bits.join(' · ') + '.' : '';
+      imgUpdateCount();
+      imgUpdateCost();
+    };
+    function imgUpdateCost() {
+      const spec = imgSpec($('imgModel')?.value);
+      const unit = imgUnitPrice(spec);
+      const el = $('imgCost');
+      if (!el) return;
+      el.innerHTML = unit === null ? '<span>Price not listed for this setting</span>'
+        : `<span>Estimated, ${imgState.variants} image${imgState.variants > 1 ? 's' : ''}</span><b>$${imgFmt(unit * imgState.variants)}</b>`;
+    }
+    document.addEventListener('click', e => {
+      const chip = e.target.closest?.('[data-img]');
+      if (chip) {
+        const g = chip.dataset.img, v = chip.dataset.val;
+        if (g === 'wh') { const [w, hh] = v.split('x').map(Number); imgState.w = w; imgState.h = hh; }
+        else if (g === 'variants') imgState.variants = Number(v);
+        else imgState[g] = v;
+        renderImgControls();
+        return;
+      }
+      const rs = e.target.closest?.('[data-imgreset]');
+      if (rs) { imgState[rs.dataset.imgreset] = null; renderImgControls(); }
+    });
+    document.addEventListener('input', e => {
+      const t = e.target;
+      if (!t.closest?.('#imgDyn')) return;
+      const val = t.parentElement.querySelector('.img-slider-val');
+      if (t.id === 'imgSteps') { imgState.steps = Number(t.value); if (val) val.textContent = t.value; }
+      else if (t.id === 'imgCfg') { imgState.cfg = Number(t.value); if (val) val.textContent = t.value; }
+      else if (t.id === 'imgNegPrompt') imgState.neg = t.value;
+      else if (t.id === 'imgSeed') imgState.seed = t.value.replace(/[^0-9-]/g, '');
+    });
+    document.addEventListener('change', e => {
+      const t = e.target;
+      if (!t.closest?.('#imgDyn')) return;
+      if (t.dataset.imgt) { imgState[t.dataset.imgt] = t.checked; if (t.dataset.imgt === 'transparent') renderImgControls(); }
+      else if (t.id === 'imgStyle') imgState.style = t.value;
+      else if (t.id === 'imgW' || t.id === 'imgH') {
+        const div = imgSpec(imgState.model).constraints?.widthHeightDivisor || 1;
+        imgState[t.id === 'imgW' ? 'w' : 'h'] = imgSnap(Number(t.value) || 1024, div);
+        renderImgControls();
+      } else if (t.id === 'imgSteps' || t.id === 'imgCfg') renderImgControls();
+    });
+
     window.generateImage = async function() {
       const prompt = $('imgPrompt')?.value?.trim();
       if (!prompt) { showToast('Enter an image prompt', 'warn'); return; }
       if (!ensureQueryAllowed('image')) return;
 
-      const model  = $('imgModel')?.value || 'z-image-turbo';
-      const style  = $('imgStyle')?.value || undefined;
-      const steps  = parseInt($('imgSteps')?.value || '20');
-      const cfg    = parseFloat($('imgCfg')?.value || '7');
-      const size   = ($('imgSize')?.value || '1024x1024').split('x');
-      const negP   = $('imgNegPrompt')?.value?.trim() || undefined;
+      const model = $('imgModel')?.value || 'z-image-turbo';
+      const spec = imgSpec(model), c = spec.constraints || {};
+      const lim = c.promptCharacterLimit || 0;
+      if (lim && prompt.length > lim) { showToast(`This model takes up to ${lim.toLocaleString()} characters`, 'warn'); return; }
+      const sampler = (c.steps?.max || 0) > 0;
+
+      // Only what this model accepts goes in the request.
+      const body = { model, prompt, format: imgState.format, variants: imgState.variants, return_binary: false, safe_mode: imgState.safe };
+      if ((c.aspectRatios || []).length && imgState.ratio) body.aspect_ratio = imgState.ratio;
+      if ((c.resolutions || []).length && imgState.res) body.resolution = imgState.res;
+      if (!(c.aspectRatios || []).length && !(c.resolutions || []).length) { body.width = imgState.w; body.height = imgState.h; }
+      if ((c.qualities || []).length && imgState.quality) body.quality = imgState.quality;
+      if (sampler) {
+        if (imgState.steps) body.steps = Math.min(imgState.steps, c.steps.max);
+        if (imgState.cfg !== null) body.cfg_scale = imgState.cfg;
+        if (imgState.neg.trim()) body.negative_prompt = imgState.neg.trim();
+        if (imgState.style) body.style_preset = imgState.style;
+        if (imgState.seed && Number(imgState.seed)) body.seed = Number(imgState.seed);
+      }
+      if (c.supportsTransparentBackground && imgState.transparent) body.transparent_background = true;
+      if (spec.supportsWebSearch && imgState.web) body.enable_web_search = true;
+      if (spec.supportsOptimizePromptThinking && imgState.noThink) body.disable_prompt_optimization_thinking = true;
+      if (imgState.enhance) body.enhance_prompt = true;
+      if (imgState.watermark) body.hide_watermark = true;
 
       const btn = $('imgGenBtn');
       const preview = $('imgPreview');
-      if (btn) { btn.disabled = true; btn.innerHTML = '<span class="material-icons" class="spin">hourglass_top</span> Generating…'; }
-      if (preview) preview.innerHTML = '<div style="color:#94a3b8;text-align:center;padding:40px;"><span class="material-icons" style="font-size:48px;display:block;margin-bottom:12px;animation:spin 1s linear infinite;">autorenew</span>Generating…</div>';
+      if (btn) { btn.disabled = true; btn.innerHTML = '<span class="material-icons spin">hourglass_top</span> Generating…'; }
+      if (preview) preview.innerHTML = '<div style="color:var(--text-3);text-align:center;padding:40px;"><span class="material-icons" style="font-size:48px;display:block;margin-bottom:12px;animation:spin 1s linear infinite;">autorenew</span>Generating…</div>';
 
       try {
         const apiKey = window.getApiKey ? window.getApiKey() : (localStorage.getItem('venice_user_api_key') || '');
-        const body = {
-          model,
-          prompt,
-          negative_prompt: negP,
-          steps,
-          cfg_scale: cfg,
-          width: parseInt(size[0]),
-          height: parseInt(size[1]),
-          style_preset: style || undefined,
-          return_binary: false
-        };
-        // Remove undefined fields
-        Object.keys(body).forEach(k => body[k] === undefined && delete body[k]);
-
         const startTime = Date.now();
         const resp = await fetch('https://api.venice.ai/api/v1/image/generate', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
           body: JSON.stringify(body)
         });
-        const data = await resp.json();
+        const data = await resp.json().catch(() => ({}));
         const elapsed = ((Date.now() - startTime) / 1000).toFixed(1);
-
-        if (data.images?.[0]) {
-          const src = 'data:image/png;base64,' + data.images[0];
-          if (preview) preview.innerHTML = `
-            <img src="${src}" alt="Generated image" />
-            <div class="img-result-meta">Generated in ${elapsed}s · ${size[0]}×${size[1]}</div>
-            <button class="img-download-btn" onclick="downloadGenImg('${src}','venice-img-${Date.now()}.png')">
-              <span class="material-icons">download</span> Download
-            </button>`;
-          showToast('Image generated!', 'success');
-        } else {
-          throw new Error(data.error || 'No image returned');
-        }
+        if (!resp.ok) throw new Error(data.error || data.message || ('HTTP ' + resp.status));
+        const imgs = data.images || [];
+        if (!imgs.length) throw new Error(data.error || 'No image returned');
+        const mime = imgState.format === 'jpeg' ? 'image/jpeg' : 'image/' + imgState.format;
+        const size = body.width ? `${body.width}×${body.height}` : [body.aspect_ratio, body.resolution, body.quality].filter(Boolean).join(' · ');
+        const stamp = Date.now();
+        if (preview) preview.innerHTML = '<div class="img-results">' + imgs.map((b64, i) => {
+          const src = `data:${mime};base64,${b64}`;
+          return `<figure><img src="${src}" alt="Generated image ${i + 1}" />
+            <button class="img-download-btn" onclick="downloadGenImg(this.parentElement.querySelector('img').src,'venice-${stamp}-${i + 1}.${imgState.format === 'jpeg' ? 'jpg' : imgState.format}')">
+              <span class="material-icons">download</span> Download</button></figure>`;
+        }).join('') + `</div><div class="img-result-meta">${escHtml(spec.name || model)} · ${escHtml(size)} · ${elapsed}s</div>`;
+        showToast(imgs.length > 1 ? `${imgs.length} images generated` : 'Image generated', 'success');
       } catch (err) {
-        if (preview) preview.innerHTML = `<div style="color:#ef4444;text-align:center;padding:40px;"><span class="material-icons" style="font-size:36px;display:block;margin-bottom:8px;">error</span>${escHtml(err.message)}</div>`;
+        if (preview) preview.innerHTML = `<div style="color:var(--bad);text-align:center;padding:40px;"><span class="material-icons" style="font-size:36px;display:block;margin-bottom:8px;">error</span>${escHtml(err.message)}</div>`;
         showToast('Image generation failed: ' + err.message, 'error');
       }
       if (btn) { btn.disabled = false; btn.innerHTML = '<span class="material-icons">auto_awesome</span> Generate'; }
